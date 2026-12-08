@@ -17,6 +17,8 @@ use state::error::AppStateError;
 
 use crate::database::operator::DatabaseOperator;
 
+static MIGRATIONS: toasty::migration::MigrationSet = toasty::embed_migrations!();
+
 pub fn router(state: state::AppState) -> Router {
     // Embed the assets in the binary, generating the static_router function
     embed_assets!("assets", allow_unknown_extensions = true);
@@ -64,6 +66,8 @@ where
     let (sender, receiver) = tokio::sync::mpsc::unbounded_channel();
 
     let state = state::AppState::new(config, sender).await?;
+    state.apply_migrations(MIGRATIONS).await?;
+
     let app = router(state.clone());
 
     let state_2 = state.clone();

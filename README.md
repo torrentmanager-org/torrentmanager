@@ -93,6 +93,16 @@ In the future, all route handlers will have a signature indicating whether they 
 - a fallible route must return `Result<C, AppStateError>`
 - a non-fallible route must return `C` (not yet, because `AppStateContext` is loaded in the route)
 
+# Database migrations
+
+1. Edit your model
+2. From the toasty CLI (`cargo install toasty-cli --no-default-features --features turso`), 
+   ```bash
+   toasty migrate generate --flavor turso
+   ```
+3. Don't forget to commit the `toasty/` dir in the repo
+4. Enjoy! Migrations are run automatically on startup and don't require setting up `toasty-cli` on the server
+
 # TODO
 
 - [x] Keep local database of known torrents

@@ -97,4 +97,17 @@ impl AppState {
             .await
             .context(APISnafu)
     }
+
+    pub async fn apply_migrations(
+        &self,
+        migrations: toasty::migration::MigrationSet,
+    ) -> Result<(), AppStateError> {
+        let report = migrations
+            .apply(&self.database)
+            .await
+            .context(MigrationSnafu)?;
+        log::info!("Applied {} migrations", report.applied());
+
+        Ok(())
+    }
 }

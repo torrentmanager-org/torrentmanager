@@ -62,9 +62,7 @@ static-serve = "0.6.1"
 #   time: Sleep/Timeout support
 tokio = { version = "1.52.3", features = ["fs", "rt", "sync", "time"] }
 # new ORM
-toasty = {
-  git = "https://github.com/tokio-rs/toasty",
-  features = ["turso", "serde"],
+toasty = { git = "https://github.com/tokio-rs/toasty", features = ["turso", "serde", "migration"] ,
 }
 # Multiple listener integration:
 #   axum08: axum Listener trait integration
