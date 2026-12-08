@@ -36,8 +36,8 @@ env_logger = "0.11.10"
 # Interactions with the torrent client
 # Comment/uncomment below for development version
 # hightorrent_api = { path = "../hightorrent_api" }
-hightorrent_api = { git = "https://github.com/angrynode/hightorrent_api", branch = "feat-hightorrent-0.5" }
-# hightorrent_api = { version = "0.3.0" }
+# hightorrent_api = { git = "https://github.com/angrynode/hightorrent_api", branch = "feat-hightorrent-0.5" }
+hightorrent_api = { version = "0.4.0" }
 log = "0.4.29"
 # rqbit torrent client to resolve magnets
 librqbit = { git = "https://github.com/ikatson/rqbit" }
@@ -63,9 +63,7 @@ static-serve = "0.6.1"
 tokio = { version = "1.52.3", features = ["fs", "rt", "sync", "time"] }
 # new ORM
 toasty = {
-  git = "https://github.com/selfhoster1312/toasty",
-  branch = "feat-turso-json",
-  version = "0.12",
+  git = "https://github.com/tokio-rs/toasty",
   features = ["turso", "serde"],
 }
 # Multiple listener integration:
