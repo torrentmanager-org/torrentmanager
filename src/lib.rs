@@ -9,11 +9,13 @@ pub mod downloader;
 pub mod extractors;
 pub mod importer;
 pub mod middleware;
+pub mod progress_tracker;
 pub mod resolver;
 pub mod routes;
 pub mod state;
 
 use state::error::AppStateError;
+use tokio::sync::broadcast;
 
 use crate::database::operator::DatabaseOperator;
 
@@ -45,6 +47,10 @@ pub fn router(state: state::AppState) -> Router {
             "/folders/{id}/upload_magnet",
             post(routes::torrent::upload_magnet),
         )
+        .route(
+            "/progress-tracker-sse",
+            get(routes::torrent::progress_tracker_sse),
+        )
         .route("/torrent", get(routes::torrent::list))
         .route("/torrents/{id}/download", get(routes::torrent::download))
         .route("/logs", get(routes::logs::index))
@@ -63,9 +69,12 @@ where
 {
     // Create a channel so the webapp can let the resolver know
     // to resolve new magnets.
-    let (sender, receiver) = tokio::sync::mpsc::unbounded_channel();
+    let (resolver_tx, resolver_rx) = tokio::sync::mpsc::unbounded_channel();
 
-    let state = state::AppState::new(config, sender).await?;
+    let (progress_tracker_tx, _progress_tracker_rx) = broadcast::channel(100);
+
+    let state = state::AppState::new(config, resolver_tx, progress_tracker_tx.clone()).await?;
+
     state.apply_migrations(MIGRATIONS).await?;
 
     let app = router(state.clone());
@@ -74,7 +83,7 @@ where
 
     tokio::task::spawn(async move {
         // Spawn the background task to resolve magnets
-        resolver::Resolver::new(state_2, receiver)
+        resolver::Resolver::new(state_2, resolver_rx)
             .await
             .serve()
             .await
@@ -90,6 +99,16 @@ where
         })
         .serve()
         .await
+    });
+
+    let state_4 = state.clone();
+
+    tokio::task::spawn(async move {
+        // Spawn the background task to track torrent download progress
+        // and let HTTP clients know about it.
+        progress_tracker::ProgressTracker::new(state_4.torrent_client, progress_tracker_tx)
+            .serve()
+            .await
     });
 
     axum::serve(listener, app.into_make_service())

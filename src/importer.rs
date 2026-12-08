@@ -29,7 +29,7 @@ impl Importer {
                 log::error!("Importer:: {:#?}", error);
             }
 
-            sleep(Duration::from_millis(10000)).await
+            sleep(Duration::from_secs(10)).await
         }
     }
 

@@ -5,7 +5,10 @@
 {%- endmacro query_moving_torrent -%}
 
 {% block main %}
-  <div class="container">
+  <div class="container"
+    hx-ext="sse"
+    sse-connect="/progress-tracker-sse"
+  >
     <h1>File System</h1>
 
     {% if let Some(moving_torrent) = moving_torrent %}
@@ -67,45 +70,7 @@
             {% block system_list %}
               {% for torrent in torrents %}
                 {% if let Some(torrent_file) = torrent.parsed_torrent_file() %}
-                  <li class="list-group-item list-group-item-warning py-3">
-                    <div class="row align-items-center">
-                      <div class="col-9">
-                        <div class="d-flex align-items-center">
-                          <i class="fa fa-folder text-info me-3"></i>
-                          <h5 class="mb-0">
-                            {{ torrent.name }}
-                          </h5>
-                        </div>
-                      </div>
-                      <div class="col-3 text-end">
-                        <form method="GET" action="/torrents/{{ torrent.id }}/download" accept-charset="utf-8">
-                          <button type="submit" class="btn btn-success text-white" value="true">
-                            <i class="fa fa-download me-2"></i>
-                            Downloads
-                          </button>
-                        </form>
-                        <a class="btn btn-info text-white" href="?moving_id={{ torrent.id }}">
-                          <i class="fa fa-arrows-alt me-2"></i>
-                          Move around
-                        </a>
-                      </div>
-                    </div>                    
-                    <div class="row align-items-center">
-                      <div>
-                        <p>The following files will be added in the folder {{ folder.as_ref().unwrap().name }}:</p>
-                        <ul>
-                        {% match torrent_file.files() %}
-                        {% when Ok(files) %}
-                        {% for file in files %}
-                          <li>{{ file.path.display() }}</li>
-                        {% endfor %}
-                        {% when Err(e) %}
-                          <li>Failed to read files from the torrent: {{ e }}</li>
-                        {% endmatch %}
-                        </ul>
-                      </div>
-                    </div>
-                  </li>
+                  {% include "torrent/item.html" %}
                 {% else %}
                   <li class="list-group-item list-group-item-light py-3">
                     <div class="row align-items-center">

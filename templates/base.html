@@ -11,7 +11,7 @@
     {% block extra_head %}{% endblock extra_head %}
   </head>
 
-  <body class="d-flex flex-column min-vh-100">
+  <body class="d-flex flex-column min-vh-100" hx-ext="sse">
     {% include "menus/header.html" %}
 
     <section class="section" style="padding-top: 100px;">
@@ -42,5 +42,7 @@
     </footer>
 
     <script src="/assets/js/bootstrap.min.js"></script>
+    <script src="/assets/js/htmx.min.js"></script>
+    <script src="/assets/js/htmx-ext-sse.min.js"></script>
   </body>
 </html>
