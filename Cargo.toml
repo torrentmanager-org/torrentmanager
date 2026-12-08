@@ -16,7 +16,7 @@ askama = "0.16"
 # askama_web::WebTemplate implements axum::IntoResponse
 askama_web = { version = "0.16", features = ["axum-0.8"] }
 axum = { version = "0.8.9", features = ["macros"] }
-axum-extra = { version = "0.12.6", features = ["cookie"] }
+axum-extra = { version = "0.12.6", features = ["cookie", "typed-header"] }
 # For torrent uploads
 axum_typed_multipart = { version = "0.16.5", default-features = false }
 # UTF-8 paths for easier String/PathBuf interop
@@ -76,6 +76,9 @@ uucore = { version = "0.8.0", features = ["fsext"] }
 # Finding XDG standard directories (such as ~/.config/torrentmanager/config.toml)
 xdg = "3.0.0"
 serde_with = "3.20.0"
+tokio-stream = "0.1.19"
+futures-util = "0.3.34"
+async-stream = "0.3.6"
 
 [dev-dependencies]
 async-tempfile = "0.7"

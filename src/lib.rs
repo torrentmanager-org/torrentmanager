@@ -12,8 +12,10 @@ pub mod middleware;
 pub mod resolver;
 pub mod routes;
 pub mod state;
+pub mod track_torrent_progress;
 
 use state::error::AppStateError;
+use tokio::sync::broadcast;
 
 use crate::database::operator::DatabaseOperator;
 
@@ -45,6 +47,10 @@ pub fn router(state: state::AppState) -> Router {
             "/folders/{id}/upload_magnet",
             post(routes::torrent::upload_magnet),
         )
+        .route(
+            "/track-progress-sse",
+            get(routes::torrent::sse_track_torrent_progress),
+        )
         .route("/torrent", get(routes::torrent::list))
         .route("/torrents/{id}/download", get(routes::torrent::download))
         .route("/logs", get(routes::logs::index))
@@ -63,9 +69,13 @@ where
 {
     // Create a channel so the webapp can let the resolver know
     // to resolve new magnets.
-    let (sender, receiver) = tokio::sync::mpsc::unbounded_channel();
+    let (sender_resolver, receiver) = tokio::sync::mpsc::unbounded_channel();
 
-    let state = state::AppState::new(config, sender).await?;
+    let (track_torrent_progress_tx, _track_torrent_progress_rx1) = broadcast::channel(100);
+
+    let state =
+        state::AppState::new(config, sender_resolver, track_torrent_progress_tx.clone()).await?;
+
     state.apply_migrations(MIGRATIONS).await?;
 
     let app = router(state.clone());
@@ -90,6 +100,15 @@ where
         })
         .serve()
         .await
+    });
+
+    let state_4 = state.clone();
+
+    tokio::task::spawn(async move {
+        // Spawn the background task to resolve magnets
+        track_torrent_progress::Track::new(state_4.torrent_client, track_torrent_progress_tx)
+            .serve()
+            .await
     });
 
     axum::serve(listener, app.into_make_service())

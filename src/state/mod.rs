@@ -1,7 +1,10 @@
-use hightorrent_api::hightorrent::{SingleTarget, TorrentContent, TorrentList};
+use std::collections::HashMap;
+
+use hightorrent_api::hightorrent::{SingleTarget, TorrentContent, TorrentID, TorrentList};
 use hightorrent_api::{Api, QBittorrentClient};
 use snafu::prelude::*;
 use toasty::Db;
+use tokio::sync::broadcast::Sender;
 use tokio::sync::mpsc::UnboundedSender;
 
 use crate::config::AppConfig;
@@ -39,12 +42,16 @@ pub struct AppState {
 
     /// MagnetLink resolver.
     pub resolver: UnboundedSender<ResolverAction>,
+
+    /// Track Torrent Progress Receiver broadcast
+    pub track_torrent_progress_sender: Sender<HashMap<TorrentID, u8>>,
 }
 
 impl AppState {
     pub async fn new(
         config: AppConfig,
         resolver: UnboundedSender<ResolverAction>,
+        track_torrent_progress_sender: Sender<HashMap<TorrentID, u8>>,
     ) -> Result<Self, AppStateError> {
         // TODO: config for torrent backend
 
@@ -75,6 +82,7 @@ impl AppState {
             logger,
             torrent_client,
             resolver,
+            track_torrent_progress_sender,
         })
     }
 

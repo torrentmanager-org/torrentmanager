@@ -1,9 +1,18 @@
+use std::convert::Infallible;
+use std::time::Duration;
+
 use askama::Template;
 use askama_web::WebTemplate;
+use async_stream::try_stream;
 use axum::extract::{Form, Path};
-use axum::response::{IntoResponse, Response};
+use axum::response::sse::Event;
+use axum::response::{IntoResponse, Response, Sse};
 use axum_extra::extract::CookieJar;
+use axum_extra::{TypedHeader, headers};
 use axum_typed_multipart::{TryFromMultipart, TypedMultipart};
+use futures_util::stream::Stream;
+use hightorrent_api::Api;
+use hightorrent_api::hightorrent::TorrentList;
 use serde::Deserialize;
 use snafu::prelude::*;
 
@@ -146,4 +155,49 @@ pub async fn download(
 
         Ok(Ok(status.redirect(&uri)))
     }
+}
+
+pub async fn sse_track_torrent_progress(
+    context: AppStateContext,
+    TypedHeader(user_agent): TypedHeader<headers::UserAgent>,
+) -> Result<Sse<impl Stream<Item = Result<Event, Infallible>>>, AppStateError> {
+    log::info!(
+        "SSE track_torrent_progress : `{}` connected",
+        user_agent.as_str()
+    );
+
+    let mut rx = context.state.track_torrent_progress_sender.subscribe();
+
+    let torrent_list: TorrentList = context
+        .state
+        .torrent_client
+        .list()
+        .await
+        .context(ClientSnafu)?;
+
+    Ok(Sse::new(try_stream! {
+        // the first time, we stream all torrents progress event
+        for torrent in torrent_list.to_vec() {
+            let event = Event::default()
+                .data(torrent.progress.to_string())
+                .event(torrent.id.to_string());
+            yield event;
+        };
+
+        loop {
+            if let Ok(map) = rx.recv().await {
+                for (torrent_id, progress) in map {
+                    let event = Event::default()
+                        .data(progress.to_string())
+                        .event(torrent_id.to_string());
+                    yield event;
+                }
+            }
+        }
+    })
+    .keep_alive(
+        axum::response::sse::KeepAlive::new()
+            .interval(Duration::from_secs(1))
+            .text("keep-alive-text"),
+    ))
 }
