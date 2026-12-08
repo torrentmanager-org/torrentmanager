@@ -1,7 +1,7 @@
 # TorrentManager
 
 > [!CAUTION]
-> This branch is not usable. Uploads are not yet implemented.
+> This branch is experimental. Bug reports and feature requests are welcome, and so are pull requests!
 
 TorrentManager is a torrenting web interface to manage your public archives. By using symlinks from the content directory to the torrent download directory, you can filter and rename exposed files without breaking the torrent structure for seeding.
 
@@ -9,9 +9,9 @@ TorrentManager is a torrenting web interface to manage your public archives. By 
 
 TorrentManager is not feature-complete yet. This branch is the third iteration of the project, which should prove more mature to continue development. For history's sake:
 
-- first prototype: PHP interface + bash/python processing scripts, only used for uploading torrents to qBittorrent (no follow-up)
-- second iteration: Rust/rocket + bash/python processing scripts, allows viewing torrents from qBittorrent and filtering stuck torrents
-- third iteration (this branch): Rust/axum + qBittorrent backend
+- v1 (~2021): PHP interface + bash/python processing scripts, only used for uploading torrents to qBittorrent (no follow-up)
+- v2 (~2023): Rust/rocket + bash/python processing scripts, allows viewing torrents from qBittorrent and filtering stuck torrents (lives on the `v2` branch of this repository)
+- v3 (this branch): Rust/axum + qBittorrent backend
 
 In the future, TorrentManager will become federated and allow you to find content from your friends to help and distribute it. For example, subscribing to a hypothetical [media.ccc.de](https://media.ccc.de/) instance would help seeding their video files and automatically importing them into your local media library.
 
@@ -97,7 +97,7 @@ In the future, all route handlers will have a signature indicating whether they 
 
 - [x] Keep local database of known torrents
 - Import unmanaged torrents (unknown to the local database)
-- Upload new torrents to the client
+- [x] Upload new torrents to the client
 - Keep track of associated files:
   - all files which are not symlinks to torrent content
 - Remove torrent content, delete it from the client, and delete symlinks and associated files
