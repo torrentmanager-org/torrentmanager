@@ -1,10 +1,8 @@
 use crate::database::torrent::*;
-use crate::state::AppState;
 use camino::{Utf8Path, Utf8PathBuf};
 use hightorrent_api::{Api, QBittorrentClient, hightorrent::SingleTarget};
 use snafu::prelude::*;
 use std::os::unix::fs::symlink;
-use std::rc::Rc;
 use std::{fs, io};
 use tokio::time::{Duration, sleep};
 
@@ -65,10 +63,11 @@ impl Importer {
                                     .filter(|file| file.path().file_name().is_some())
                                     .collect();
 
-                                if let Some(first) = entries.first() {
-                                    if entries.len() == 1 && first.path().is_dir() {
-                                        src = src.join(first.path().file_name().unwrap())
-                                    }
+                                if let Some(first) = entries.first()
+                                    && entries.len() == 1
+                                    && first.path().is_dir()
+                                {
+                                    src = src.join(first.path().file_name().unwrap())
                                 }
                             }
 

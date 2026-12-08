@@ -69,7 +69,7 @@ impl TorrentOperator<'_> {
         toasty::update!(torrent { status })
             .exec(&mut self.db())
             .await
-            .context(DBSnafu);
+            .context(DBSnafu)?;
 
         Ok(())
     }
