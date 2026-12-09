@@ -1,22 +1,20 @@
 <li class="
   list-group-item
-  {% match torrent.status %}
-    {% when TorrentStatus::Downloading %}
-      list-group-item-warning
-    {% when TorrentStatus::PendingValidation %}
-      list-group-item-success
-    {% when TorrentStatus::Imported %}
-      list-group-item
-    {% else %}
-      list-group-item-danger
-  {% endmatch %}
+  {% if file_selected is defined && !file_selected %}
+    list-group-item-secondary
+  {% else %}{{ torrent.status.list_group_item_class() }}
+  {% endif %}
   py-3">
   <div class="d-flex justify-content-between gap-4 align-items-center">
     <div class="d-flex gap-3 align-items-center">
       <i class="fa fa-file-o text-info"></i>
       <h5 class="mb-0">
         {{ torrent.status }}
-        {{ file.path.display() }}
+        {% if torrent.status == TorrentStatus::PendingValidation %}
+        <input type="hidden" form="{{ torrent.torrent_id }}" name="file-{{ loop.index0 }}-source" value="{{ file_path }}">
+        <input type="checkbox" form="{{ torrent.torrent_id }}" name="file-{{ loop.index0 }}-selected" value="true" checked>
+        {% endif %}
+        {{ file_path }}
       </h5>
     </div>
 

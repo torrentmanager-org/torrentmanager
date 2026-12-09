@@ -11,12 +11,18 @@ use axum_extra::extract::CookieJar;
 use axum_typed_multipart::{TryFromMultipart, TypedMultipart};
 use futures_util::stream::Stream;
 use hightorrent_api::Api;
+use hightorrent_api::hightorrent::TorrentContent;
 use serde::Deserialize;
+use snafu::ErrorCompat;
 use snafu::prelude::*;
+
+use std::collections::HashMap;
+use std::str::FromStr;
 
 use crate::database::content_folder::FolderView;
 use crate::database::torrent::Torrent;
 use crate::downloader::Downloader;
+use crate::extractors::normalized_path::NormalizedPathRelative;
 use crate::routes::content_folder::ContentFolderShowTemplate;
 use crate::state::flash_message::{FallibleTemplate, FlashRedirect, OperationStatus, StatusCookie};
 use crate::state::{AppStateContext, error::*};
@@ -121,38 +127,119 @@ pub async fn list(context: AppStateContext) -> Result<TorrentListTemplate, AppSt
     })
 }
 
+#[derive(Debug, Deserialize)]
+pub struct DownloadValidationForm {
+    #[serde(flatten)]
+    values: HashMap<String, String>,
+}
+
+impl DownloadValidationForm {
+    fn validate_from_torrent_content(
+        &self,
+        torrent_content: &[TorrentContent],
+    ) -> Result<Vec<DownloadValidationValue>, DownloadValidationError> {
+        let mut res = vec![];
+
+        for (counter, file) in torrent_content.iter().enumerate() {
+            let file_path = file.path.display().to_string();
+
+            let form_source =
+                self.values
+                    .get(&format!("file-{counter}-source"))
+                    .context(MissingFileSnafu {
+                        expected: file_path.clone(),
+                    })?;
+
+            if *form_source != file_path {
+                return Err(DownloadValidationError::MissingFile {
+                    expected: file_path,
+                });
+            }
+
+            res.push(DownloadValidationValue {
+                selected: self
+                    .values
+                    .contains_key(&format!("file-{counter}-selected")),
+                source: NormalizedPathRelative::from_str(&file_path).unwrap(),
+                dest: None,
+            });
+        }
+
+        Ok(res)
+    }
+}
+
+pub struct DownloadValidationValue {
+    pub selected: bool,
+    pub source: NormalizedPathRelative,
+    pub dest: Option<NormalizedPathRelative>,
+}
+
+#[derive(Debug, Snafu)]
+pub enum DownloadValidationError {
+    #[snafu(display("Wrong number of torrent content files: {found} (expected {expected})"))]
+    WrongNumber { expected: u64, found: u64 },
+    #[snafu(display("Missing file in torrent: {expected}"))]
+    MissingFile { expected: String },
+}
+
 pub async fn download(
     context: AppStateContext,
     Path(id): Path<u64>,
     jar: CookieJar,
-) -> Result<Result<FlashRedirect, Response>, AppStateError> {
-    let query = context.db.torrent().get(id).await.context(TorrentSnafu);
+    Form(form): Form<DownloadValidationForm>,
+) -> Result<FlashRedirect, AppStateError> {
+    let mut torrent = context.db.torrent().get(id).await.context(TorrentSnafu)?;
+    let uri = format!("/folders/{}", torrent.content_folder_id);
 
-    if let Ok(mut torrent) = query {
-        Downloader::new(context.state, &mut torrent, context.db)
-            .download()
-            .await
-            .context(TorrentDownloadSnafu)?;
+    let Some(torrent_file) = torrent.parsed_torrent_file() else {
+        let status = StatusCookie::error(
+            jar,
+            format!("The torrent `{}` has not been resolved yet", torrent.name,),
+        );
+        return Ok(status.redirect(&uri));
+    };
 
-        let status = StatusCookie::success(
+    let Ok(torrent_content) = torrent_file.files() else {
+        let status = StatusCookie::error(
             jar,
             format!(
-                "The torrent {} has begin to download (ID: {})",
-                torrent.name.clone(),
-                torrent.torrent_id.clone()
+                "Could not read content files from torrent `{}`",
+                torrent.name,
             ),
         );
+        return Ok(status.redirect(&uri));
+    };
 
-        let uri = format!("/folders/{}", torrent.content_folder_id);
+    let validation_values = match form.validate_from_torrent_content(&torrent_content) {
+        Ok(v) => v,
+        Err(e) => {
+            let mut msg = e.to_string();
+            for e in ErrorCompat::iter_chain(&e) {
+                msg.push_str(" → ");
+                msg.push_str(&e.to_string());
+            }
 
-        Ok(Ok(status.redirect(&uri)))
-    } else {
-        let status = StatusCookie::error(jar, "The torrent has failed to download".to_string());
+            let status = StatusCookie::error(jar, msg);
+            return Ok(status.redirect(&uri));
+        }
+    };
 
-        let uri = "/folders".to_string();
+    Downloader::new(context.state, &mut torrent, validation_values)
+        .download()
+        .await
+        .context(TorrentDownloadSnafu)?;
 
-        Ok(Ok(status.redirect(&uri)))
-    }
+    let status = StatusCookie::success(
+        jar,
+        format!(
+            "The torrent {} has begin to download (ID: {})",
+            torrent.name.clone(),
+            torrent.torrent_id.clone()
+        ),
+    );
+
+    Ok(status.redirect(&uri))
 }
 
 pub async fn progress_tracker_sse(
