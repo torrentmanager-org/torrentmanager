@@ -52,7 +52,7 @@ pub fn router(state: state::AppState) -> Router {
             get(routes::torrent::progress_tracker_sse),
         )
         .route("/torrent", get(routes::torrent::list))
-        .route("/torrents/{id}/download", get(routes::torrent::download))
+        .route("/torrents/{id}/download", post(routes::torrent::download))
         .route("/logs", get(routes::logs::index))
         // Register static assets routes
         .nest("/assets", static_router())

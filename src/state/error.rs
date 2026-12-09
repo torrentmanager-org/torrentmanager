@@ -47,6 +47,10 @@ pub enum AppStateError {
     TorrentDownload {
         source: crate::downloader::DownloaderError,
     },
+    #[snafu(display("TorrentContentFile error"))]
+    TorrentContentFile {
+        source: crate::database::torrent_content_file::TorrentContentFileError,
+    },
 }
 
 impl AppStateError {

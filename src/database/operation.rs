@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::database::content_folder;
 use crate::database::torrent;
+use crate::database::torrent_content_file;
 use crate::extractors::user::User;
 
 /// Type of operation applied to the database.
@@ -18,6 +19,7 @@ pub enum OperationType {
 pub enum Table {
     ContentFolder,
     Torrent,
+    TorrentContentFile,
 }
 
 /// Operation applied to the database.
@@ -28,6 +30,7 @@ pub enum Table {
 pub enum Operation {
     ContentFolder(content_folder::ContentFolderOperation),
     Torrent(torrent::TorrentOperation),
+    TorrentContentFile(torrent_content_file::TorrentContentFileOperation),
 }
 
 impl std::fmt::Display for Operation {

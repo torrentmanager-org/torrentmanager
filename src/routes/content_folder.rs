@@ -10,9 +10,12 @@ use serde::{Deserialize, Serialize};
 use serde_with::serde_as;
 use snafu::prelude::*;
 
+use std::collections::HashMap;
+
 use crate::database::content_folder;
 use crate::database::content_folder::ContentFolder;
 use crate::database::torrent::Torrent;
+use crate::database::torrent_content_file::TorrentContentFile;
 use crate::state::AppStateContext;
 use crate::state::error::*;
 use crate::state::flash_message::{
@@ -46,6 +49,8 @@ pub struct ContentFolderShowTemplate {
     pub folder: Option<ContentFolder>,
     /// Torrents associated with the content folder (empty on index page)
     pub torrents: Vec<Torrent>,
+    /// Files/folders in the torrents in this content folder (also subfiles/subfolders in the torrent)
+    pub torrent_content: HashMap<u64, Vec<TorrentContentFile>>,
     /// Folders with parent_id set to current folder
     // TODO: order by alphanumeric
     pub children: Vec<ContentFolder>,
@@ -64,6 +69,7 @@ impl ContentFolderShowTemplate {
             children,
             folder,
             torrents,
+            torrent_content,
             moving_torrent,
         } = folder;
 
@@ -72,6 +78,7 @@ impl ContentFolderShowTemplate {
             flash: None,
             folder,
             torrents,
+            torrent_content,
             ancestors,
             state: context,
             moving_torrent,
