@@ -3,10 +3,10 @@ name: CI
 on:
   push:
     branches:
-      - axum
+      - main
   pull_request:
     branches:
-      - axum
+      - main
     paths:
       - '.github/**'
       - 'src/**'
