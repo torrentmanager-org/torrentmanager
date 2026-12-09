@@ -34,6 +34,8 @@ For the moment: `torrentmanager` will start the HTTP server.
 
 The `-c/--config` flag will specify a config file to load that's not the default.
 
+Use the `RUST_LOG` environment variable to control the log level: `RUST_LOG=debug,librqbit=info,toasty=debug cargo run`
+
 ### Settings
 
 Settings are defined in the `$XDG_CONFIG_DIR/torrentmanager/config.toml` (usually `~/.config/torrentmanager/config.toml`).

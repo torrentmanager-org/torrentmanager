@@ -28,8 +28,6 @@ chrono = "0.4.44"#   derive: Parser derive macro
 #   clap_mangen: generate manpage at build time
 #   clap_complete: generate shell autocompletions
 clap = { version = "4.6.1", features = ["derive"] }
-# Automatic -q/-v/-vv/-vvv/-vvvv for verbosity
-clap-verbosity-flag = "3.0.4"
 # Reduce boilerplate for newtype pattern
 derive_more = { version = "2.1.1", features = ["display"] }
 env_logger = "0.11.10"
@@ -76,6 +74,9 @@ uucore = { version = "0.8.0", features = ["fsext"] }
 # Finding XDG standard directories (such as ~/.config/torrentmanager/config.toml)
 xdg = "3.0.0"
 serde_with = "3.20.0"
+# WIP: start migrating to tracing
+tracing = { version = "0.1.44", features = ["log"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 
 [dev-dependencies]
 async-tempfile = "0.7"

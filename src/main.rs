@@ -19,12 +19,12 @@ pub enum AppError {
 
 async fn main_inner() -> Result<(), AppError> {
     // Initialize logging with selected log-level
-    // Defaults to errors only (-q to suppress).
-    // -v for warning, -vv for info, -vvv for debug, -vvvv for trace
-    let cli_args = cli::Args::parse();
-    env_logger::Builder::new()
-        .filter_level(cli_args.verbosity.log_level_filter())
+    // Use the RUST_LOG env variable.
+    tracing_subscriber::fmt()
+        .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
         .init();
+
+    let cli_args = cli::Args::parse();
 
     let config = if let Some(config_path) = &cli_args.config {
         // Config file supplied from CLI
