@@ -5,6 +5,7 @@ use std::ops::Deref;
 use crate::database::content_folder::ContentFolderOperator;
 use crate::database::operation::{Operation, OperationLog, OperationType, Table};
 use crate::database::torrent::TorrentOperator;
+use crate::database::torrent_content_file::TorrentContentFileOperator;
 use crate::extractors::user::User;
 use crate::state::AppState;
 use crate::state::logger::LoggerError;
@@ -68,5 +69,9 @@ impl DatabaseOperator {
 
     pub fn torrent<'a>(&'a self) -> TorrentOperator<'a> {
         TorrentOperator { db: self }
+    }
+
+    pub fn torrent_content_file<'a>(&'a self) -> TorrentContentFileOperator<'a> {
+        TorrentContentFileOperator { db: self }
     }
 }

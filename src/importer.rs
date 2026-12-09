@@ -10,11 +10,13 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use tokio::time::{Duration, sleep};
+use tracing::{Level, span};
 
 use crate::database::{
     content_folder::ContentFolderError,
     operator::DatabaseOperator,
     torrent::{Torrent as DBTorrent, TorrentError, TorrentStatus},
+    torrent_content_file::{TorrentContentFile, TorrentContentFileError},
 };
 
 #[derive(Debug, Snafu)]
@@ -57,6 +59,14 @@ pub enum ImporterError {
         id: u64,
         source: SymlinkError,
     },
+    #[snafu(display("Failed to list TorrentContentFiles for torrent `{name}` (ID {id})"))]
+    TorrentContentFilesList {
+        name: String,
+        id: u64,
+        source: TorrentContentFileError,
+    },
+    #[snafu(display("The TorrentContentFiles for torrent `{name}` (ID {id}) is empty"))]
+    TorrentContentFilesEmpty { name: String, id: u64 },
 }
 
 pub struct ImportTarget {
@@ -346,6 +356,14 @@ impl Importer {
             db_torrent,
         } = target;
 
+        let span = span!(
+            Level::DEBUG,
+            "import_target",
+            api_id = api_torrent.id.to_string(),
+            db_id = db_torrent.id.to_string()
+        );
+        let _span = span.enter();
+
         let src = Self::torrent_content_source(&api_torrent).await?;
         let dst = self
             .db
@@ -357,7 +375,27 @@ impl Importer {
                 name: db_torrent.content_folder.name.to_string(),
             })?;
 
-        symlink_recursive(&src, &dst)
+        // Before we process the import, we need to fetch the list of content files
+        // associated with the torrent, so we can know which file has been selected,
+        // or (TODO) renamed.
+        let torrent_content_files = self
+            .db
+            .torrent_content_file()
+            .list(db_torrent.id)
+            .await
+            .context(TorrentContentFilesListSnafu {
+                id: db_torrent.id,
+                name: db_torrent.name.to_string(),
+            })?;
+
+        if torrent_content_files.is_empty() {
+            return Err(ImporterError::TorrentContentFilesEmpty {
+                id: db_torrent.id,
+                name: db_torrent.name.to_string(),
+            });
+        }
+
+        symlink_recursive(&src, &dst, &torrent_content_files, &Utf8PathBuf::new())
             .await
             .context(RecursiveSymlinkSnafu {
                 id: db_torrent.id,
@@ -476,20 +514,28 @@ pub enum SymlinkError {
         source: std::io::Error,
     },
     #[snafu(display("Failed to inspect source filesystem path"))]
-    SourceEntry { source: FSEntryError },
+    SourceEntry {
+        source: FSEntryError,
+    },
     #[snafu(display(
         "Failed to import file `{path}` because it's a symlink, which is not supported"
     ))]
-    SourceIsSymlink { path: Utf8PathBuf },
+    SourceIsSymlink {
+        path: Utf8PathBuf,
+    },
     #[snafu(display("Failed to check existence of destination file `{path}`"))]
     DestRead {
         path: Utf8PathBuf,
         source: std::io::Error,
     },
     #[snafu(display("Failed to inspect destination filesystem path"))]
-    DestEntry { source: FSEntryError },
+    DestEntry {
+        source: FSEntryError,
+    },
     #[snafu(display("The import would overwrite normal file `{path}`"))]
-    DestIsFile { path: Utf8PathBuf },
+    DestIsFile {
+        path: Utf8PathBuf,
+    },
     #[snafu(display("Failed to create symlink `{path}` to `{link}`"))]
     Symlink {
         path: Utf8PathBuf,
@@ -525,9 +571,16 @@ pub enum SymlinkError {
         path: Utf8PathBuf,
         source: std::io::Error,
     },
+    UnknownTorrentContentFile {
+        path: Utf8PathBuf,
+    },
 }
 
-/// Recursively create symlinks in `dst` to files in `src` and its subdirectories, respecting the hierarchy.
+/// Recursively create symlinks in `dst` to files in `src` and its subdirectories.
+///
+/// The `src` file hierarchy is respected, and the list of `TorrentContentFiles` provided
+/// will be queried to know whether the files have been selected or not for import.
+/// TODO: we should also check whether a custom destination/rename has been provided.
 ///
 /// Subfolders in `src` are recreated as folders in `dst`, and only the files inside
 /// are symlinked, to allow further manipulation of individual symlinks deep in the tree.
@@ -543,7 +596,12 @@ pub enum SymlinkError {
 ///   - TODO: this method should also take all the content folders that have `src`
 ///     as an ancestor, so for such a subfolder `sub` we don't allow placing files
 ///     in there that will not be displayed in the UI when browsing `sub`
-async fn symlink_recursive(src: &Utf8Path, dst: &Utf8Path) -> Result<(), SymlinkError> {
+async fn symlink_recursive(
+    src: &Utf8Path,
+    dst: &Utf8Path,
+    content_files: &[TorrentContentFile],
+    accumulator: &Utf8Path,
+) -> Result<(), SymlinkError> {
     let mut read_dir = tokio::fs::read_dir(src).await.context(SourceReadDirSnafu {
         path: src.to_path_buf(),
     })?;
@@ -577,16 +635,41 @@ async fn symlink_recursive(src: &Utf8Path, dst: &Utf8Path) -> Result<(), Symlink
             Some(FSEntryInfo::Folder) | None => None,
         };
 
+        // Compute the relative path relative to the torrent root. Useful in the logs,
+        // and in checking the DB `TorrentContentFile` entries.
+        let src_rel_path = accumulator.join(&src_path.file_name);
+
         match &src_path.info {
             FSEntryInfo::File => {
+                // Check if the file is selected in the provided `TorrentContentFile` list.
+                // The content file should be in that list in all cases, with a `selected` field
+                // changing depending on user choice.
+                let Some(torrent_content_file) = content_files
+                    .iter()
+                    .find(|content_file| content_file.source.to_string() == src_rel_path)
+                else {
+                    // The `TorrentContentFile` table should always reference all files in a torrent.
+                    // If we iterate in the torrent download directory over a file that's not in the table,
+                    // it's probably a very wrong logic error somewhere and so it's a hard error.
+                    return Err(SymlinkError::UnknownTorrentContentFile { path: src_rel_path });
+                };
+
+                // If the file has been manually marked as not-selected for import, let's skip it.
+                if !torrent_content_file.selected {
+                    tracing::debug!("Skipping non-selected file {src_rel_path}");
+                    continue;
+                }
+
                 let Some(_existing_entry) = dst_path_entry else {
                     // The file does not exist yet, create a symlink
+                    // if the matching TorrentContentFile was requested.
                     tokio::fs::symlink(&src_path.path, &dst_path)
                         .await
                         .context(SymlinkSnafu {
                             path: dst_path.clone(),
                             link: src_path.path.clone(),
                         })?;
+                    tracing::debug!("Created symlink to {src_rel_path}");
                     continue;
                 };
 
@@ -605,6 +688,8 @@ async fn symlink_recursive(src: &Utf8Path, dst: &Utf8Path) -> Result<(), Symlink
                         existing_link,
                     });
                 }
+
+                tracing::debug!("Reusing existing symlink to {src_rel_path}");
             }
             FSEntryInfo::Folder => {
                 if let Some(existing_link) = dst_path_link {
@@ -612,6 +697,21 @@ async fn symlink_recursive(src: &Utf8Path, dst: &Utf8Path) -> Result<(), Symlink
                         path: dst_path.clone(),
                         existing_link,
                     });
+                }
+
+                // If there is no `TorrentContentFile` selected in the subfolder below, no need to create
+                // the subfolder and recurse.
+                if !content_files
+                    .iter()
+                    .find(|content_file| {
+                        content_file.source.starts_with(&src_rel_path) && content_file.selected
+                    })
+                    .is_none()
+                {
+                    tracing::debug!(
+                        "Skipping subfolder {src_rel_path} because no content file has been selected in there"
+                    );
+                    continue;
                 }
 
                 if dst_path_entry.is_none() {
@@ -622,10 +722,18 @@ async fn symlink_recursive(src: &Utf8Path, dst: &Utf8Path) -> Result<(), Symlink
                         .context(FolderSnafu {
                             path: dst_path.clone(),
                         })?;
+                    tracing::debug!("Created subfolder {src_rel_path}");
                 }
 
-                // We recurse in the subfolders on both sides.
-                Box::pin(symlink_recursive(&src_path.path, &dst_path)).await?;
+                // We recurse in the subfolders on both sides. We add the new subfolder name to the accumulator.
+                // TODO: if we start allowing subfolders to be renamed, the accumulator should be changed here.
+                Box::pin(symlink_recursive(
+                    &src_path.path,
+                    &dst_path,
+                    content_files,
+                    &src_rel_path,
+                ))
+                .await?;
             }
             FSEntryInfo::SymlinkTo(_) => {
                 return Err(SymlinkError::SourceIsSymlink {

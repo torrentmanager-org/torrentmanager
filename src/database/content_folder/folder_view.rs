@@ -1,7 +1,10 @@
 use snafu::prelude::*;
 
+use std::collections::HashMap;
+
 use crate::database::content_folder::ContentFolderError;
 use crate::database::torrent::{Torrent, TorrentError};
+use crate::database::torrent_content_file::TorrentContentFile;
 
 use super::*;
 
@@ -27,6 +30,7 @@ pub struct FolderView {
     pub children: Vec<ContentFolder>,
     pub folder: Option<ContentFolder>,
     pub torrents: Vec<Torrent>,
+    pub torrent_content: HashMap<u64, Vec<TorrentContentFile>>,
     pub moving_torrent: Option<Torrent>,
 }
 
@@ -45,6 +49,7 @@ impl FolderView {
             folder: None,
             children,
             torrents: vec![],
+            torrent_content: HashMap::new(),
             moving_torrent: None,
         })
     }
@@ -73,6 +78,13 @@ impl FolderView {
             .await
             .unwrap();
 
+        let torrent_ids: Vec<u64> = torrents.iter().map(|t| t.id).collect();
+        let torrent_content = operator
+            .torrent_content_file()
+            .list_many(&torrent_ids)
+            .await
+            .unwrap();
+
         let moving_torrent = if let Some(moving_id) = moving_id {
             Some(
                 operator
@@ -98,6 +110,7 @@ impl FolderView {
                 .collect(),
             folder: Some(folder.clone()),
             torrents,
+            torrent_content,
             moving_torrent,
         })
     }

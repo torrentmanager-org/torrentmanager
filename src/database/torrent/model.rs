@@ -38,6 +38,17 @@ impl Torrent {
             .as_deref()
             .and_then(|b| TorrentFile::from_slice(b).ok())
     }
+
+    pub fn parsed_torrent_file_files(
+        &self,
+    ) -> Option<
+        Result<
+            Vec<hightorrent_api::hightorrent::TorrentContent>,
+            hightorrent_api::hightorrent::TorrentFileError,
+        >,
+    > {
+        self.parsed_torrent_file().map(|t| t.files())
+    }
 }
 
 /// The status of a torrent during the import pipeline, from
@@ -52,6 +63,17 @@ pub enum TorrentStatus {
     Downloading,
     /// Torrent is finished and imported.
     Imported,
+}
+
+impl TorrentStatus {
+    pub fn list_group_item_class(&self) -> &'static str {
+        match self {
+            Self::Resolving => "list-group-item-danger",
+            Self::PendingValidation => "list-group-item-success",
+            Self::Downloading => "list-group-item-warning",
+            Self::Imported => "",
+        }
+    }
 }
 
 impl std::fmt::Display for TorrentStatus {
