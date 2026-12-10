@@ -34,8 +34,8 @@ env_logger = "0.11.10"
 # Interactions with the torrent client
 # Comment/uncomment below for development version
 # hightorrent_api = { path = "../hightorrent_api" }
-# hightorrent_api = { git = "https://github.com/angrynode/hightorrent_api", branch = "feat-hightorrent-0.5" }
-hightorrent_api = { version = "0.4.0" }
+hightorrent_api = { git = "https://github.com/angrynode/hightorrent_api", branch = "main" }
+# hightorrent_api = { version = "0.4.0" }
 log = "0.4.29"
 # rqbit torrent client to resolve magnets
 librqbit = { git = "https://github.com/ikatson/rqbit" }
@@ -81,6 +81,7 @@ async-stream = "0.3.6"
 # WIP: start migrating to tracing
 tracing = { version = "0.1.44", features = ["log"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+jiff = "1.1.1"
 
 [dev-dependencies]
 async-tempfile = "0.7"

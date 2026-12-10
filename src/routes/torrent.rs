@@ -11,7 +11,6 @@ use axum_extra::extract::CookieJar;
 use axum_typed_multipart::{TryFromMultipart, TypedMultipart};
 use futures_util::stream::Stream;
 use hightorrent_api::Api;
-use hightorrent_api::hightorrent::TorrentList;
 use serde::Deserialize;
 use snafu::prelude::*;
 
@@ -158,24 +157,25 @@ pub async fn download(
 
 pub async fn progress_tracker_sse(
     context: AppStateContext,
-) -> Result<Sse<impl Stream<Item = Result<Event, Infallible>>>, AppStateError> {
+) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
     let mut rx = context.state.progress_tracker.subscribe();
 
-    let torrent_list: TorrentList = context
-        .state
-        .torrent_client
-        .list()
-        .await
-        .context(ClientSnafu)?;
-
-    Ok(Sse::new(try_stream! {
-        // When the client connects, we stream all torrents progress event
-        for torrent in torrent_list.to_vec() {
-            let event = Event::default()
-                .data(torrent.progress.to_string())
-                .event(&torrent.id);
-            yield event;
-        };
+    Sse::new(try_stream! {
+        // When the client connects, we send the progress of all torrents.
+        // However, if the backend is unavailable, we keep trying instead of
+        // returning the error to the client, otherwise HTMX will keep trying.
+        loop {
+            if let Ok(torrent_list) = context.state.torrent_client.list().await {
+                for torrent in torrent_list.to_vec() {
+                    let event = Event::default()
+                        .data(torrent.progress.to_string())
+                        .event(&torrent.id);
+                    yield event;
+                };
+                break
+            }
+            tokio::time::sleep(Duration::from_secs(3)).await;
+        }
 
         loop {
             if let Ok(map) = rx.recv().await {
@@ -194,5 +194,5 @@ pub async fn progress_tracker_sse(
             // is common for reverse proxies.
             .interval(Duration::from_secs(25))
             .text("keep-alive-text"),
-    ))
+    )
 }
