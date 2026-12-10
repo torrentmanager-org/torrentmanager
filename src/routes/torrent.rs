@@ -190,7 +190,9 @@ pub async fn progress_tracker_sse(
     })
     .keep_alive(
         axum::response::sse::KeepAlive::new()
-            .interval(Duration::from_secs(1))
+            // No need to keepalive every second, but let's assume a timeout
+            // is common for reverse proxies.
+            .interval(Duration::from_secs(25))
             .text("keep-alive-text"),
     ))
 }
