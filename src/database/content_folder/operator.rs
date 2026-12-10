@@ -1,3 +1,4 @@
+use camino::Utf8PathBuf;
 use snafu::prelude::*;
 
 use std::ops::Deref;
@@ -113,5 +114,13 @@ impl ContentFolderOperator<'_> {
         .context(LoggerSnafu)?;
 
         Ok(model)
+    }
+
+    pub async fn content_folder_path(
+        &self,
+        content_folder: &ContentFolder,
+    ) -> Result<Utf8PathBuf, ContentFolderError> {
+        Ok(content_folder
+            .path_from_list(self.state.config.media_dir.as_path(), &self.list().await?))
     }
 }
