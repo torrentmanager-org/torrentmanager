@@ -1,4 +1,5 @@
 use crate::database::torrent::TorrentStatus;
+use crate::presenters::content_presenter::ContentPresenter;
 use askama::Template;
 use askama_web::WebTemplate;
 use axum::extract::Form;
@@ -15,7 +16,6 @@ use std::collections::HashMap;
 use crate::database::content_folder;
 use crate::database::content_folder::ContentFolder;
 use crate::database::torrent::Torrent;
-use crate::database::torrent_content_file::TorrentContentFile;
 use crate::state::AppStateContext;
 use crate::state::error::*;
 use crate::state::flash_message::{
@@ -49,11 +49,11 @@ pub struct ContentFolderShowTemplate {
     pub folder: Option<ContentFolder>,
     /// Torrents associated with the content folder (empty on index page)
     pub torrents: Vec<Torrent>,
-    /// Content files contained in the torrents in this content folder.
-    pub torrent_content: HashMap<u64, Vec<TorrentContentFile>>,
+    /// Files/folders in the torrents in this content folder (also subfiles/subfolders in the torrent)
+    pub torrent_content: HashMap<u64, Vec<ContentPresenter>>,
     /// Folders with parent_id set to current folder
     // TODO: order by alphanumeric
-    pub children: Vec<ContentFolder>,
+    pub children: Vec<ContentPresenter>,
     /// Ancestors leading to this page (breadcrumb)
     pub ancestors: Vec<ContentFolder>,
     /// Operation status for UI confirmation (Cookie)
