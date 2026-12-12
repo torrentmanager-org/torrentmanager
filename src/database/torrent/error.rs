@@ -26,4 +26,8 @@ pub enum TorrentError {
     Duplicate { torrent_id: String },
     #[snafu(display("Extract failed"))]
     ExtractPath { source: ContentFolderError },
+    #[snafu(display("Failed to read content from torrent"))]
+    TorrentFileError {
+        source: hightorrent_api::hightorrent::TorrentFileError,
+    },
 }

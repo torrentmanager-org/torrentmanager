@@ -1,6 +1,6 @@
 <li class="
   list-group-item
-  {% if file_selected is defined && !file_selected %}
+  {% if selected is defined && selected.clone() == Some(true) %}
     list-group-item-secondary
   {% else %}{{ torrent.status.list_group_item_class() }}
   {% endif %}
@@ -11,8 +11,8 @@
       <h5 class="mb-0">
         {{ torrent.status }}
         {% if torrent.status == TorrentStatus::PendingValidation %}
-        <input type="hidden" form="{{ torrent.torrent_id }}" name="file-{{ loop.index0 }}-source" value="{{ file_path }}">
-        <input type="checkbox" form="{{ torrent.torrent_id }}" name="file-{{ loop.index0 }}-selected" value="true" checked>
+          <input type="hidden" form="{{ torrent.id }}" name="file-{{ loop.index0 }}-source" value="{{ file_path }}">
+          <input type="checkbox" form="{{ torrent.id }}" name="file-{{ loop.index0 }}-selected" value="true" checked>
         {% endif %}
         {{ file_path }}
       </h5>
