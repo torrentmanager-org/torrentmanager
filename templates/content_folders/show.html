@@ -77,9 +77,9 @@
                         <i class="me-2 fa fa-warning"></i>
                         <strong>{{ torrent.name }}</strong> is waiting for download
                       </p>
-              
+            
                       <div class="d-flex gap-2 align-items-center">
-                        <form method="POST" id="{{ torrent.torrent_id }}" class="mb-0" action="/torrents/{{ torrent.id }}/download" accept-charset="utf-8">
+                        <form method="POST" id="{{ torrent.id }}" class="mb-0" action="/torrents/{{ torrent.id }}/download" accept-charset="utf-8">
                           <button type="submit" class="btn btn-success text-white" value="true" data-bs-toggle="tooltip" data-bs-title="Download">
                             <i class="fa fa-download"></i>
                           </button>
@@ -101,28 +101,22 @@
           <ul class="list-group">
             {% block system_list %}
               {% for torrent in torrents %}
-                {% match torrent.parsed_torrent_file_files() %}
-                {% when Some(Ok(torrent_file_content)) %}
+                {% if let Ok(torrent_file_content) = torrent.torrent_contents() %}
                   {% if torrent.status == TorrentStatus::PendingValidation %}
                     <form method="POST" action="/torrents/{{ torrent.id }}/download" accept-charset="utf-8">
                     {% for file in torrent_file_content %}
-                      {% let file_path = file.path.display().to_string() %}
+                      {% let file_path = file.name %}
+                      {% let selected = file.selected %}
                       {% include "torrent/item.html" %}
                     {% endfor %}
                     </form>
                   {% else %}
                     {% for file in torrent_content.get(torrent.id).unwrap() %}
-                      {% let file_path = file.source %}
-                      {% let file_selected = file.selected %}
+                      {% let file_path = file.name %}
                       {% include "torrent/item.html" %}
                     {% endfor %}
                   {% endif %}
-                {% when Some(Err(e)) %}
-                  <li>Failed to read files from the torrent: {{ e }}</li>
-                {% when None %}
-                  {% let element = torrent %}
-                  {% include "content_folders/item.html" %}
-                {% endmatch %}
+                {% endif %}
               {% endfor %}
             
               {% for element in children %}

@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use crate::database::content_folder::ContentFolderError;
 use crate::database::torrent::{Torrent, TorrentError};
-use crate::database::torrent_content_file::TorrentContentFile;
+use crate::presenters::content::ContentPresenter;
 
 use super::*;
 
@@ -27,10 +27,10 @@ pub enum FolderViewError {
 #[derive(Clone, Debug)]
 pub struct FolderView {
     pub ancestors: Vec<ContentFolder>,
-    pub children: Vec<ContentFolder>,
+    pub children: Vec<ContentPresenter>,
     pub folder: Option<ContentFolder>,
     pub torrents: Vec<Torrent>,
-    pub torrent_content: HashMap<u64, Vec<TorrentContentFile>>,
+    pub torrent_content: HashMap<u64, Vec<ContentPresenter>>,
     pub moving_torrent: Option<Torrent>,
 }
 
@@ -41,7 +41,10 @@ impl FolderView {
             .list()
             .await?
             .into_iter()
-            .filter(|x| x.parent_id.is_none())
+            .filter_map(|x| match x.parent_id {
+                Some(_) => None,
+                None => Some(x.into()),
+            })
             .collect();
 
         Ok(Self {
@@ -107,10 +110,20 @@ impl FolderView {
                 .children_from_list(&list)
                 .into_iter()
                 .cloned()
+                .map(|item| item.into())
                 .collect(),
             folder: Some(folder.clone()),
-            torrents,
-            torrent_content,
+            torrents: torrents.into_iter().map(|item| item).collect(),
+            torrent_content: torrent_content
+                .into_iter()
+                .map(|(key, value)| {
+                    let value = value
+                        .into_iter()
+                        .map(|content_file| content_file.into())
+                        .collect::<Vec<ContentPresenter>>();
+                    (key, value)
+                })
+                .collect(),
             moving_torrent,
         })
     }

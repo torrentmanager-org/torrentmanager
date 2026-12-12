@@ -1,6 +1,12 @@
 use hightorrent_api::hightorrent::{MagnetLink, TorrentFile, TorrentID};
 
-use crate::database::content_folder::ContentFolder;
+use crate::database::torrent::TorrentError;
+use crate::database::torrent::error::TorrentError::*;
+
+use crate::{
+    database::content_folder::ContentFolder,
+    presenters::content::{ContentPresenter, ContentType},
+};
 
 /// A category to store associated files.
 ///
@@ -48,6 +54,31 @@ impl Torrent {
         >,
     > {
         self.parsed_torrent_file().map(|t| t.files())
+    }
+
+    pub fn torrent_contents(&self) -> Result<Vec<ContentPresenter>, TorrentError> {
+        if let Some(parsed_torrent_file_files) = self.parsed_torrent_file_files() {
+            match parsed_torrent_file_files {
+                Ok(files) => Ok(files
+                    .into_iter()
+                    .enumerate()
+                    .map(|(index, torrent_content)| {
+                        let content_type = ContentType::TorrentContent;
+
+                        ContentPresenter {
+                            name: torrent_content.path.to_string_lossy().to_string(),
+                            id: index.try_into().unwrap(),
+                            icon: ContentPresenter::generate_icon(content_type.clone()),
+                            content_type,
+                            ..Default::default()
+                        }
+                    })
+                    .collect()),
+                Err(e) => Err(TorrentFileError { source: e }),
+            }
+        } else {
+            Ok(vec![])
+        }
     }
 }
 
