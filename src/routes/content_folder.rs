@@ -47,6 +47,11 @@ pub struct ContentFolderShowTemplate {
     pub folder: Option<ContentFolder>,
     /// Torrents associated with the content folder (empty on index page)
     pub torrents: Vec<Torrent>,
+    /// Files/folders in the torrents in this content folder (also subfiles/subfolders in the torrent)
+    // pub torrent_content: HashMap<u64, Vec<ContentPresenter>>,
+    /// Folders with parent_id set to current folder
+    // TODO: order by alphanumeric
+    // pub children: Vec<ContentPresenter>,
     /// Ancestors leading to this page (breadcrumb)
     pub ancestors: Vec<ContentFolder>,
     /// Operation status for UI confirmation (Cookie)

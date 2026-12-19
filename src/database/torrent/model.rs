@@ -1,6 +1,9 @@
 use hightorrent_api::hightorrent::{MagnetLink, TorrentFile, TorrentID};
 
 use crate::database::content_folder::ContentFolder;
+use crate::{
+    components::theme::BootstrapVariant, database::torrent_content_file::TorrentContentFile,
+};
 
 /// A category to store associated files.
 ///
@@ -22,6 +25,9 @@ pub struct Torrent {
     #[belongs_to]
     pub content_folder: ContentFolder,
     pub status: TorrentStatus,
+    pub size: Option<u64>,
+    #[has_many]
+    pub torrent_content_files: toasty::Deferred<Vec<TorrentContentFile>>,
 }
 
 impl Torrent {
@@ -72,6 +78,15 @@ impl TorrentStatus {
             Self::PendingValidation => "list-group-item-success",
             Self::Downloading => "list-group-item-warning",
             Self::Imported => "",
+        }
+    }
+
+    pub fn bootstrap_variant(&self) -> BootstrapVariant {
+        match self {
+            Self::Resolving => BootstrapVariant::Light,
+            Self::PendingValidation => BootstrapVariant::Dark,
+            Self::Downloading => BootstrapVariant::Info,
+            Self::Imported => BootstrapVariant::Success,
         }
     }
 }
