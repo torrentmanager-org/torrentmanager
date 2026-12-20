@@ -6,7 +6,7 @@ use std::time::Duration;
 use async_stream::try_stream;
 use axum::extract::{Form, Path};
 use axum::response::sse::Event;
-use axum::response::{IntoResponse, Response, Sse};
+use axum::response::{Html, IntoResponse, Response, Sse};
 use axum_extra::extract::CookieJar;
 use axum_typed_multipart::{TryFromMultipart, TypedMultipart};
 use futures_util::stream::Stream;
@@ -20,6 +20,7 @@ use std::collections::HashMap;
 use std::str::FromStr;
 
 use crate::database::content_folder::FolderView;
+use crate::database::torrent::ContentFile;
 use crate::helpers::normalized_path::NormalizedPathRelative;
 use crate::helpers::torrent_list::{TorrentListFilter, TorrentListView};
 use crate::routes::content_folder::ContentFolderShowTemplate;
@@ -288,4 +289,25 @@ pub async fn list(
         filter: view_request,
         torrent_list: view,
     })
+}
+
+#[derive(Template, Clone, Debug)]
+#[template(path = "torrent/files-list.html")]
+struct FileList {
+    files: Vec<ContentFile>,
+}
+
+pub async fn list_files(
+    context: AppStateContext,
+    Path(id): Path<u64>,
+) -> Result<impl IntoResponse, AppStateError> {
+    let torrent = context.db.torrent().get(id).await.context(TorrentSnafu)?;
+
+    Ok(Html(
+        FileList {
+            files: torrent.files(),
+        }
+        .render()
+        .context(TemplateSnafu)?,
+    ))
 }

@@ -39,29 +39,23 @@
 
     {% if !files.is_empty() %}
       <div>
-          <button class="btn btn-light" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{torrent_id }}" aria-expanded="false" aria-controls="collapse-{{ torrent_id }}">
-            Toggle files list ({{ files.len() }})
-          </button>
+        <button
+          class="btn btn-light"
+          type="button"
+          hx-get="/torrents/{{ id }}/files"
+          hx-target="#files-{{ id }}"
+          hx-swap="innerHTML"
+          hx-indicator="#spinner-{{ id }}"
+        >
+          Show files list ({{ files.len() }})
+        </button>
       </div>
 
-      <div class="mt-3 collapse" id="collapse-{{ torrent_id }}">
-        <table class="table">
-          <tbody>
-            {% for file in files %}
-              {% match file %}
-              {% when ContentFile::DB(file) %}
-                <tr>
-                  <td><i class="fa fa-file-o me-2"></i>{{ file.dest.as_ref().unwrap_or(&file.source).to_string() }}</td>
-                </tr>
-              {% when ContentFile::Backend(file) %}
-                <tr>
-                  <td><i class="fa fa-file-o me-2"></i>{{ file.path.display() }}</td>
-                </tr>
-              {% endmatch %}
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
+      <span id="spinner-{{ id }}" class="htmx-indicator">
+        <i class="fa fa-spinner fa-spin fa-3x fa-fw"></i>
+      </span>
+
+      <div id="files-{{ id }}"></div>
     </div>
   {% endif %}
 
