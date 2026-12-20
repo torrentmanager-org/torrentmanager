@@ -105,6 +105,7 @@ impl TorrentOperator<'_> {
 
     pub async fn get(&self, id: u64) -> Result<Torrent, TorrentError> {
         Torrent::filter_by_id(id)
+            .include(Torrent::fields().torrent_content_files())
             .first()
             .exec(&mut self.db())
             .await
