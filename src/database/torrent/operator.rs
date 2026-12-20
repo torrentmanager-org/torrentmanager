@@ -7,12 +7,14 @@ use snafu::prelude::*;
 
 use std::ops::Deref;
 
-use crate::database::content_folder::ContentFolder;
 use crate::database::operation::Table;
 use crate::database::operator::{DatabaseOperator, TableOperator};
 use crate::database::torrent_content_file::TorrentContentFile;
 use crate::routes::torrent::DownloadValidationValue;
 use crate::tasks::resolver::ResolverAction;
+use crate::{
+    components::torrent_list_item::TorrentListItem, database::content_folder::ContentFolder,
+};
 
 use super::*;
 
@@ -105,6 +107,7 @@ impl TorrentOperator<'_> {
 
     pub async fn get(&self, id: u64) -> Result<Torrent, TorrentError> {
         Torrent::filter_by_id(id)
+            .include(Torrent::fields().torrent_content_files())
             .first()
             .exec(&mut self.db())
             .await
@@ -437,5 +440,40 @@ impl TorrentOperator<'_> {
             .context(DBSnafu)?;
 
         Ok(list)
+    }
+
+    /// Fetch torrent list from torrent DB
+    pub async fn list_with_torrent_file_count(&self) -> Result<Vec<TorrentListItem>, TorrentError> {
+        // list all Torrent
+        let list = Torrent::all()
+            .order_by(Torrent::fields().id().desc())
+            .include(Torrent::fields().torrent_content_files())
+            .exec(&mut self.db().clone())
+            .await
+            .context(DBSnafu)?;
+
+        Ok(list
+            .into_iter()
+            .map(|torrent| {
+                let counter = match torrent.status {
+                    // when resolving, no files yet
+                    TorrentStatus::Resolving => 0,
+                    // when Pending, it's file from hightorrent
+                    TorrentStatus::PendingValidation => {
+                        if let Some(Ok(files)) = torrent.parsed_torrent_file_files() {
+                            files.len() as u64
+                        } else {
+                            0
+                        }
+                    }
+                    // In other status, it's file from DB (TorrentContentFile)
+                    TorrentStatus::Downloading | TorrentStatus::Imported => {
+                        torrent.torrent_content_files.get().len() as u64
+                    }
+                };
+
+                TorrentListItem::new(torrent.clone(), counter)
+            })
+            .collect())
     }
 }

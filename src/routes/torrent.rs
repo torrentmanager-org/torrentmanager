@@ -20,6 +20,7 @@ use std::collections::HashMap;
 use std::str::FromStr;
 
 use crate::database::content_folder::FolderView;
+use crate::database::torrent::ContentFile;
 use crate::helpers::normalized_path::NormalizedPathRelative;
 use crate::helpers::torrent_list::{TorrentListFilter, TorrentListView};
 use crate::routes::content_folder::ContentFolderShowTemplate;
@@ -287,5 +288,24 @@ pub async fn list(
         state: context,
         filter: view_request,
         torrent_list: view,
+    })
+}
+
+#[derive(Template, Clone, Debug, WebTemplate)]
+#[template(path = "torrent/files-list.html")]
+/// Table of all file in a Torrent
+struct FilesList {
+    /// List of files (TorrentContentFile from DB or TorrentFile from backend)
+    files: Vec<ContentFile>,
+}
+
+pub async fn list_files(
+    context: AppStateContext,
+    Path(id): Path<u64>,
+) -> Result<impl IntoResponse, AppStateError> {
+    let torrent = context.db.torrent().get(id).await.context(TorrentSnafu)?;
+
+    Ok(FilesList {
+        files: torrent.files(),
     })
 }

@@ -1,0 +1,16 @@
+<table class="table mb-0">
+  <tbody>
+    {% for file in files %}
+      {% match file %}
+      {% when ContentFile::DB(file) %}
+        <tr>
+          <td><i class="fa fa-file-o me-2"></i>{{ file.dest.as_ref().unwrap_or(&file.source).to_string() }}</td>
+        </tr>
+      {% when ContentFile::Backend(file) %}
+        <tr>
+          <td><i class="fa fa-file-o me-2"></i>{{ file.path.display() }}</td>
+        </tr>
+      {% endmatch %}
+    {% endfor %}
+  </tbody>
+</table>

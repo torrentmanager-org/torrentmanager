@@ -1,22 +1,17 @@
-<div class="filters d-flex align-items-center gap-3 flex-wrap">
-  <a class="filter-item {% if filter == TorrentListFilter::Everything %}filter-item--active{% endif %}" href="/torrents/list/everything">
-    <span>All ({{ torrent_list.counter.everything }})</span>
-  </a>
-
-  <a class="filter-item {% if filter == TorrentListFilter::Resolving %}filter-item--active{% endif %}" href="/torrents/list/resolving">
-    <span>Resolving ({{ torrent_list.counter.resolving}})</span>
-  </a>
-
-  <a class="filter-item {% if filter == TorrentListFilter::PendingValidation %}filter-item--active{% endif %}" href="/torrents/list/pending-validation">
-    <span>Pending ({{ torrent_list.counter.pending_validation}})</span>
-  </a>
-
-  <a class="filter-item {% if filter == TorrentListFilter::Downloading %}filter-item--active{% endif %}" href="/torrents/list/downloading">
-    <span>Downloading ({{ torrent_list.counter.downloading}})</span>
-  </a>
-
-  <a class="filter-item {% if filter == TorrentListFilter::Imported %}filter-item--active{% endif %}" href="/torrents/list/imported">
-    <span>Imported ({{ torrent_list.counter.imported }})</span>
-  </a>
-</div>
-
+<ul class="nav nav-tabs">
+  <li class="nav-item">
+    <a class="nav-link {% if filter == TorrentListFilter::Everything %}active{% endif %}" aria-current="page" href="/torrents/list/everything">All ({{ torrent_list.counter.everything }})</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if filter == TorrentListFilter::Resolving%}active{% endif %}" aria-current="page" href="/torrents/list/resolving">Resolving ({{ torrent_list.counter.resolving }})</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if filter == TorrentListFilter::PendingValidation%}active{% endif %}" aria-current="page" href="/torrents/list/pending-validation">Pending ({{ torrent_list.counter.pending_validation}})</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if filter == TorrentListFilter::Downloading%}active{% endif %}" aria-current="page" href="/torrents/list/downloading">Downloading ({{ torrent_list.counter.downloading}})</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if filter == TorrentListFilter::Imported%}active{% endif %}" aria-current="page" href="/torrents/list/imported">Imported ({{ torrent_list.counter.imported}})</a>
+  </li>
+</ul>
