@@ -12,7 +12,7 @@ use tracing::{Level, span};
 use crate::database::{
     content_folder::ContentFolderError,
     operator::DatabaseOperator,
-    torrent::{Torrent as DBTorrent, TorrentError, TorrentStatus},
+    torrent::{DBSnafu, Torrent as DBTorrent, TorrentError, TorrentStatus},
     torrent_content_file::{TorrentContentFile, TorrentContentFileError},
 };
 use crate::helpers::debouncer::*;
@@ -65,6 +65,8 @@ pub enum ImporterError {
     },
     #[snafu(display("The TorrentContentFiles for torrent `{name}` (ID {id}) is empty"))]
     TorrentContentFilesEmpty { name: String, id: u64 },
+    #[snafu(display("Failed to update torrents"))]
+    FailedToUpdateTorrent { source: TorrentError },
 }
 
 pub struct ImportTarget {
@@ -142,6 +144,7 @@ impl Importer {
             })
             .cloned()
             .collect();
+
         for db_torrent in self.not_in_api.debounce_many_manual(&not_in_api) {
             tracing::error!(
                 "DB torrent `{}` (ID {}) is not in the torrent backend API.",
@@ -149,6 +152,11 @@ impl Importer {
                 db_torrent.id
             );
         }
+
+        self.update_torrent_not_in_api(not_in_api)
+            .await
+            .context(FailedToUpdateTorrentSnafu)?;
+
         let not_in_db: Vec<ApiTorrent> = (&api_torrents)
             .into_iter()
             .filter(|api_torrent| {
@@ -159,6 +167,7 @@ impl Importer {
             })
             .cloned()
             .collect();
+
         for api_torrent in self.not_in_db.debounce_many_manual(&not_in_db) {
             tracing::error!("API torrent `{}` is not in the database.", api_torrent.name);
         }
@@ -177,6 +186,47 @@ impl Importer {
         }).collect();
 
         Ok(targets)
+    }
+
+    async fn update_torrent_not_in_api(
+        &mut self,
+        not_in_api: Vec<DBTorrent>,
+    ) -> Result<(), TorrentError> {
+        let missing_ids: Vec<u64> = not_in_api.iter().map(|x| x.id).collect();
+        let fields = DBTorrent::fields();
+
+        // Open a transaction
+        let mut tx = self
+            .db
+            .state
+            .database
+            .transaction()
+            .await
+            .context(DBSnafu)?;
+
+        // The data is back in the API and is no longer missing, so I'm setting it to false
+        toasty::update!(DBTorrent::filter(
+            fields.missing_in_backend().eq(true)
+                .and(fields.id().in_list(missing_ids.clone()).not())
+        ) { missing_in_backend: false })
+        .exec(&mut tx)
+        .await
+        .context(DBSnafu)?;
+
+        // New absentees in the backend; I'm setting them to true (those already set to true are not overwritten)
+        toasty::update!(DBTorrent::filter(
+            fields.missing_in_backend().eq(false)
+                .and(fields.status().eq(TorrentStatus::Downloading).or(fields.status().eq(TorrentStatus::Imported)))
+                .and(fields.id().in_list(missing_ids))
+        ) { missing_in_backend: true })
+        .exec(&mut tx)
+        .await
+        .context(DBSnafu)?;
+
+        // Commit all updated in transaction
+        tx.commit().await.context(DBSnafu)?;
+
+        Ok(())
     }
 
     /// Compute the source path where the torrent content has been downloaded.

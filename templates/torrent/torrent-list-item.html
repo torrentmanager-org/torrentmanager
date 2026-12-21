@@ -2,7 +2,11 @@
   <div class="card-header">
     <div class="d-flex justify-content-between align-items-center gap-5">
       <div class="d-flex align-items-center gap-3">
-        <i class="fa fa-folder-o fa-2x"></i>
+        <i class="
+          fa fa-folder-o fa-2x
+          {% if missing_in_backend %}
+               text-danger
+          {% endif %}"></i>
 
         <div class="d-flex flex-column">
           <strong>{{ name }}</strong>
@@ -14,9 +18,15 @@
         </div>
       </div>
 
-      <span class="badge fs-6 text-bg-{{ status.bootstrap_variant() }}">
-        {{ status }}
-      </span>
+      {% if missing_in_backend %}
+        <span class="badge fs-6 text-bg-danger">
+          Not present in backend
+        </span>
+      {% else %}
+        <span class="badge fs-6 text-bg-{{ status.bootstrap_variant() }}">
+          {{ status }}
+        </span>
+      {% endif %}
     </div>
   </div>
 

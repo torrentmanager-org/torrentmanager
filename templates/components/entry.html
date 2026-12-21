@@ -4,7 +4,17 @@
   {% endif %}
   <div class="d-flex justify-content-between gap-4 align-items-center">
     <div class="d-flex gap-3 align-items-center">
-      <i class="fa fa-{{ self.icon() }} text-info"></i>
+      {% match self %}
+      {% when Self::TorrentContentFile { missing_in_backend, .. } %}
+        {% if missing_in_backend %}
+          <i class="fa fa-{{ self.icon() }} text-danger" data-bs-toggle="tooltip" data-bs-title="Not present in backend"></i>
+        {% else %}
+          <i class="fa fa-{{ self.icon() }} text-info"></i>
+        {% endif %}
+      {% when Self::ContentFolder { .. } | Self::TorrentContent { .. } %}
+        <i class="fa fa-{{ self.icon() }} text-info"></i>
+      {% endmatch %}
+
       <h5 class="mb-0">
         {% match self %}
         {% when Self::TorrentContent { form_id, status, id, internal_id, .. } %}
