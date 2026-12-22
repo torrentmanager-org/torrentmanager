@@ -6,9 +6,9 @@
 
         <div class="d-flex flex-column">
           <strong>{{ name }}</strong>
-          {% if !files.is_empty() %}
+          {% if count_files > 0 %}
             <p class="mb-0">
-              {{ files.len() }} files
+              {{ count_files }} files
             </p>
           {% endif %}
         </div>
@@ -37,7 +37,7 @@
       </div>
     {% endif %}
 
-    {% if !files.is_empty() %}
+    {% if count_files > 0 %}
       <div>
         <button
           class="btn btn-light"
@@ -46,16 +46,23 @@
           hx-target="#files-{{ id }}"
           hx-swap="innerHTML"
           hx-indicator="#spinner-{{ id }}"
+          hx-trigger="click once"
+          data-bs-toggle="collapse"
+          data-bs-target="#collapse-{{ id }}"
+          aria-expanded="false"
+          aria-controls="collapse-{{ id }}"
         >
-          Show files list ({{ files.len() }})
+          Show files list ({{ count_files }})
         </button>
       </div>
 
-      <span id="spinner-{{ id }}" class="htmx-indicator">
-        <i class="fa fa-spinner fa-spin fa-3x fa-fw"></i>
-      </span>
+      <div id="collapse-{{ id }}" class="collapse">
+        <span id="spinner-{{ id }}" class="custom-htmx-indicator">
+          <i class="fa fa-spinner fa-spin fa-3x fa-fw"></i>
+        </span>
 
-      <div id="files-{{ id }}"></div>
+        <div id="files-{{ id }}" class="mt-2"></div>
+      </div>
     </div>
   {% endif %}
 

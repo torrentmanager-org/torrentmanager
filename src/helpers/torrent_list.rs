@@ -3,7 +3,7 @@ use snafu::prelude::*;
 
 use crate::{
     components::torrent_list_item::TorrentListItem,
-    database::torrent::{Torrent, TorrentOperator, TorrentStatus},
+    database::torrent::{TorrentOperator, TorrentStatus},
     state::{
         AppStateContext,
         error::{AppStateError, TorrentSnafu},
@@ -24,7 +24,7 @@ impl TorrentListView {
         let operator = TorrentOperator { db: &context.db };
 
         let list_with_files = operator
-            .list_with_torrent_content_file()
+            .list_with_torrent_file_count()
             .await
             .context(TorrentSnafu)?;
 
@@ -35,9 +35,7 @@ impl TorrentListView {
         // Filter by Status cast to TorrentListItem struct
         let list: Vec<TorrentListItem> = list_with_files
             .into_iter()
-            .filter(|t| req.clone().matches(&t.status))
-            .map(TorrentListItem::from)
-            .collect();
+            .filter(|t| req.clone().matches(&t.status)).collect();
 
         Ok(Self {
             counter,
@@ -87,13 +85,12 @@ pub struct TorrentListCounter {
 }
 
 impl TorrentListCounter {
-    pub fn from_torrent_list(list: &Vec<Torrent>) -> Self {
+    pub fn from_torrent_list(list: &Vec<TorrentListItem>) -> Self {
         let mut counter = Self::default();
-
-        for torrent in list {
+        for torrent_list_item in list {
             counter.everything += 1;
 
-            match torrent.status {
+            match torrent_list_item.status {
                 TorrentStatus::Resolving => counter.resolving += 1,
                 TorrentStatus::PendingValidation => counter.pending_validation += 1,
                 TorrentStatus::Downloading => counter.downloading += 1,

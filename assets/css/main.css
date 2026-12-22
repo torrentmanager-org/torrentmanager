@@ -101,3 +101,16 @@ a {
   background-color: var(--bs-success);
 }
 
+/* custom indicator for loading */
+
+.custom-htmx-indicator {
+    display: none;
+}
+
+.htmx-request .custom-htmx-indicator {
+    display: inline;
+}
+
+.htmx-request.custom-htmx-indicator {
+    display: inline;
+}
