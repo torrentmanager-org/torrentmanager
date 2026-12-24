@@ -4,15 +4,18 @@ use hightorrent_api::{
     hightorrent::{MagnetLink, TorrentFile, TorrentID},
 };
 use snafu::prelude::*;
+use toasty::stmt::{Type, Value};
 
-use std::ops::Deref;
+use std::{collections::HashMap, ops::Deref};
 
-use crate::database::content_folder::ContentFolder;
 use crate::database::operation::Table;
 use crate::database::operator::{DatabaseOperator, TableOperator};
 use crate::database::torrent_content_file::TorrentContentFile;
 use crate::routes::torrent::DownloadValidationValue;
 use crate::tasks::resolver::ResolverAction;
+use crate::{
+    components::torrent_list_item::TorrentListItem, database::content_folder::ContentFolder,
+};
 
 use super::*;
 
@@ -105,6 +108,7 @@ impl TorrentOperator<'_> {
 
     pub async fn get(&self, id: u64) -> Result<Torrent, TorrentError> {
         Torrent::filter_by_id(id)
+            .include(Torrent::fields().torrent_content_files())
             .first()
             .exec(&mut self.db())
             .await
@@ -437,5 +441,75 @@ impl TorrentOperator<'_> {
             .context(DBSnafu)?;
 
         Ok(list)
+    }
+
+    /// Fetch torrent list from torrent DB
+    pub async fn list_with_torrent_file_count(&self) -> Result<Vec<TorrentListItem>, TorrentError> {
+        // list all Torrent
+        let list = Torrent::all()
+            .order_by(Torrent::fields().id().desc())
+            .exec(&mut self.db().clone())
+            .await
+            .context(DBSnafu)?;
+
+        let need_db = &list.iter().any(|torrent| {
+            matches!(
+                torrent.status,
+                TorrentStatus::Downloading | TorrentStatus::Imported
+            )
+        });
+
+        let db_count = if *need_db {
+            self.files_count_by_torrent().await?
+        } else {
+            HashMap::new()
+        };
+
+        Ok(list
+            .into_iter()
+            .map(|torrent| {
+                let counter = match torrent.status {
+                    // when resolving, no files yet
+                    TorrentStatus::Resolving => 0,
+                    // when Pending, it's file from hightorrent
+                    TorrentStatus::PendingValidation => {
+                        if let Some(Ok(files)) = torrent.parsed_torrent_file_files() {
+                            files.len() as u64
+                        } else {
+                            0
+                        }
+                    }
+                    // In other status, it's file from DB (TorrentContentFile)
+                    TorrentStatus::Downloading | TorrentStatus::Imported => {
+                        db_count.get(&torrent.id).copied().unwrap_or(0)
+                    }
+                };
+
+                TorrentListItem::new(torrent.clone(), counter)
+            })
+            .collect())
+    }
+
+    async fn files_count_by_torrent(&self) -> Result<HashMap<u64, u64>, TorrentError> {
+        // execute query to get torrent_id and count file
+        let rows = toasty::sql::query(
+            "SELECT torrent_id, COUNT(*) FROM torrent_content_files GROUP BY torrent_id",
+        )
+        .column_types([Type::U64, Type::U64])
+        .exec(&mut self.db().clone())
+        .await
+        .context(DBSnafu)?;
+
+        // Verify counter
+        Ok(rows
+            .into_iter()
+            .filter_map(|row| {
+                let Value::Record(r) = row else { return None };
+                match (&r[0], &r[1]) {
+                    (Value::U64(id), Value::U64(n)) => Some((*id, *n)),
+                    _other => None,
+                }
+            })
+            .collect())
     }
 }

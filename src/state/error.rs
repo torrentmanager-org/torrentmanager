@@ -14,31 +14,53 @@ use crate::state::logger::LoggerError;
 #[snafu(visibility(pub))]
 pub enum AppStateError {
     #[snafu(display("Failed to initialize the torrent API"))]
-    InitAPI { source: hightorrent_api::ApiError },
+    InitAPI {
+        source: hightorrent_api::ApiError,
+    },
     #[snafu(display("Failed to communicate with the torrent client"))]
-    API { source: hightorrent_api::ApiError },
+    API {
+        source: hightorrent_api::ApiError,
+    },
     #[snafu(display("Failed to get free space information"))]
-    FreeSpace { source: FreeSpaceError },
+    FreeSpace {
+        source: FreeSpaceError,
+    },
     #[snafu(display("Turso error"))]
-    Turso { source: toasty::Error },
+    Turso {
+        source: toasty::Error,
+    },
     #[snafu(display("Logger error"))]
-    Logger { source: LoggerError },
+    Logger {
+        source: LoggerError,
+    },
     #[snafu(display("An other error occurred"))]
     Other {
         source: Box<dyn snafu::Error + Send + Sync + 'static>,
     },
     #[snafu(display("Error during migration"))]
-    Migration { source: toasty::Error },
+    Migration {
+        source: toasty::Error,
+    },
     #[snafu(display("Content folder error"))]
-    ContentFolder { source: ContentFolderError },
+    ContentFolder {
+        source: ContentFolderError,
+    },
     #[snafu(display("Torrent error"))]
-    Torrent { source: TorrentError },
+    Torrent {
+        source: TorrentError,
+    },
     #[snafu(display("IO error"))]
-    IO { source: std::io::Error },
+    IO {
+        source: std::io::Error,
+    },
     #[snafu(display("{reason}"))]
-    Static { reason: &'static str },
+    Static {
+        reason: &'static str,
+    },
     #[snafu(display("Torrent client error"))]
-    Client { source: hightorrent_api::ApiError },
+    Client {
+        source: hightorrent_api::ApiError,
+    },
     #[snafu(display("Content folde view error"))]
     ContentFolderView {
         source: crate::database::content_folder::folder_view::FolderViewError,
@@ -50,6 +72,9 @@ pub enum AppStateError {
     #[snafu(display("TorrentContentFile error"))]
     TorrentContentFile {
         source: crate::database::torrent_content_file::TorrentContentFileError,
+    },
+    Template {
+        source: askama::Error,
     },
 }
 
