@@ -2,6 +2,7 @@ use chrono::Utc;
 
 use std::ops::Deref;
 
+use crate::database::content_file::operator::ContentFileOperator;
 use crate::database::content_folder::ContentFolderOperator;
 use crate::database::operation::{Operation, OperationLog, OperationType, Table};
 use crate::database::torrent::TorrentOperator;
@@ -73,5 +74,9 @@ impl DatabaseOperator {
 
     pub fn torrent_content_file<'a>(&'a self) -> TorrentContentFileOperator<'a> {
         TorrentContentFileOperator { db: self }
+    }
+
+    pub fn content_file<'a>(&'a self) -> ContentFileOperator<'a> {
+        ContentFileOperator { db: self }
     }
 }

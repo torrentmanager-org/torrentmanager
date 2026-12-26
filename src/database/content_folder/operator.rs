@@ -44,6 +44,17 @@ impl ContentFolderOperator<'_> {
             .context(DBSnafu)
     }
 
+    /// List content folders with relation
+    ///
+    /// Should not fail, unless Turso was corrupted for some reason.
+    pub async fn list_with_relations(&self) -> Result<Vec<ContentFolder>, ContentFolderError> {
+        ContentFolder::all()
+            .include(ContentFolder::fields().content_files())
+            .exec(&mut self.db())
+            .await
+            .context(DBSnafu)
+    }
+
     /// Find one content folder by ID
     ///
     /// Fails if:

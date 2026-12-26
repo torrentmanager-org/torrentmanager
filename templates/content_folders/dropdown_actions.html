@@ -7,6 +7,7 @@
     {% if let Some(folder) = folder %}
     <li><a class="dropdown-item" data-bs-toggle="modal" data-bs-target="#importMagnetLink" href="#">Import magnet link</a></li>
     <li><a class="dropdown-item" data-bs-toggle="modal" data-bs-target="#importTorrentFile" href="#">Import torrent file</a></li>
+    <li><a class="dropdown-item" data-bs-toggle="modal" data-bs-target="#importFile" href="#">Import file</a></li>
     {% endif %}
   </ul>
 </div>
@@ -71,6 +72,38 @@
 
               <div class="text-center mt-4">
                 <input type="Submit" class="btn btn-success btn-lg" value="Add to resolving list">
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+<div class="modal fade" id="importFile" tabindex="-1" aria-labelledby="importFile" aria-hidden="false">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5" id="staticBackdropLabel">Import File</h1>
+      </div>
+      <div class="modal-body">
+        <form method="POST" accept-charset="utf-8" action="/folders/{{ folder.id }}/import-file" enctype="multipart/form-data">
+          <div class="alert alert-info text-start">
+            <p>
+              You are about to import a file in the folder
+              <code class="ms-2"><span><small>{{ folder.name }}</small></span></code>.
+            </p>
+
+          </div>
+          <div class="row align-items-center">
+            <div class="col-md-12 mt-3">
+              <input type="file" id="file" name="file" class="form-control">
+
+              <div class="text-center mt-4">
+                <input type="Submit" class="btn btn-success btn-lg" value="Import">
               </div>
             </div>
           </div>

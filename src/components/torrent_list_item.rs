@@ -1,6 +1,6 @@
 use askama::Template;
 
-use crate::database::torrent::{ContentFile, Torrent, TorrentStatus};
+use crate::database::torrent::{Torrent as DBTorrent, TorrentStatus};
 
 #[derive(Template, Clone, Debug)]
 #[template(path = "torrent/torrent-list-item.html")]
@@ -15,15 +15,14 @@ pub struct TorrentListItem {
     pub torrent_id: String,
     // ID of content folder where we can find torrent
     pub content_folder_id: u64,
-    // All Files inside Torrent from DB or Hightorrent according to TorrentStatus
-    // TODO: optimization don't compute and send entire file list to the client for all torrents in DB
-    pub files: Vec<ContentFile>,
+    // Count File inside Torrent from DB or Hightorrent according to TorrentStatus
+    pub count_files: u64,
 }
 
-impl From<Torrent> for TorrentListItem {
-    fn from(torrent: Torrent) -> Self {
+impl TorrentListItem {
+    pub fn new(torrent: DBTorrent, count_files: u64) -> Self {
         Self {
-            files: torrent.files(),
+            count_files,
             id: torrent.id,
             name: torrent.name,
             status: torrent.status,
