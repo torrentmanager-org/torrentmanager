@@ -1,5 +1,6 @@
 use camino::{Utf8Path, Utf8PathBuf};
 
+use crate::database::content_file::model::ContentFile;
 use crate::database::torrent::Torrent;
 use crate::helpers::normalized_path::NormalizedPathComponent;
 
@@ -21,6 +22,8 @@ pub struct ContentFolder {
     parent: toasty::Deferred<Option<Self>>,
     #[has_many]
     pub torrents: toasty::Deferred<Vec<Torrent>>,
+    #[has_many]
+    pub content_files: toasty::Deferred<Vec<ContentFile>>,
 }
 
 impl ContentFolder {

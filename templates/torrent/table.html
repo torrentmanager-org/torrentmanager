@@ -6,15 +6,4 @@
   {% endfor %}
 </div>
 
-
-<script>
-  document.body.addEventListener('htmx:sseBeforeMessage', (e) => {
-    const id = e.detail.type;
-    const bar = document.getElementById(`bar-${id}`);
-    if (!bar) return;
-
-    const percents = parseFloat(e.detail.data) || 0;
-    bar.style.width = percents + '%';
-    document.getElementById(`progress-${id}`)?.setAttribute('aria-valuenow', percents);
-  });
-</script>
+<script src="/assets/js/torrent_progress_bar.js"></script>

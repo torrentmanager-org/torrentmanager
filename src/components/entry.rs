@@ -1,6 +1,7 @@
 use askama::Template;
 
 use crate::database::{
+    content_file::model::ContentFile,
     content_folder::ContentFolder,
     torrent::{Torrent, TorrentStatus},
     torrent_content_file::TorrentContentFile,
@@ -11,7 +12,11 @@ use crate::database::{
 #[template(path = "components/entry.html")]
 pub enum Entry {
     /// It's an folder who savec in the database
-    ContentFolder { id: u64, name: String, href: String },
+    ContentFolder {
+        id: u64,
+        name: String,
+        href: String,
+    },
     /// a file of a torrent already saved in DB
     TorrentContentFile {
         id: u64,
@@ -22,6 +27,10 @@ pub enum Entry {
         form_id: String,
         /// sse name for download progress
         sse_key: String,
+    },
+    ContentFile {
+        id: u64,
+        name: String,
     },
     /// A file from torrent (hightorrent_api), not yet saved in the database
     /// because the file hasn't been validated for import yet (`TorrentStatus::PendingValidation`).
@@ -53,6 +62,13 @@ impl Entry {
             id: folder.id,
             name: folder.name.to_string(),
             href: format!("/folders/{}{}", folder.id, query),
+        }
+    }
+
+    pub fn content_file(file: ContentFile) -> Self {
+        Self::ContentFile {
+            id: file.id,
+            name: file.name,
         }
     }
 
@@ -90,6 +106,7 @@ impl Entry {
         match self {
             Self::ContentFolder { name, .. }
             | Self::TorrentContentFile { name, .. }
+            | Self::ContentFile { name, .. }
             | Self::TorrentContent { name, .. } => name,
         }
     }
@@ -97,6 +114,7 @@ impl Entry {
     pub fn icon(&self) -> &str {
         match self {
             Self::ContentFolder { .. } => "folder",
+            Self::ContentFile { .. } => "file-o",
             Self::TorrentContentFile { .. } => "file-o",
             Self::TorrentContent { .. } => "file-o",
         }
@@ -109,6 +127,7 @@ impl Entry {
             } => "list-group-item-secondary",
             Self::TorrentContentFile { status, .. } => status.list_group_item_class(),
             Self::ContentFolder { .. } => "",
+            Self::ContentFile { .. } => "",
             Self::TorrentContent { .. } => "",
         }
     }
@@ -125,6 +144,7 @@ impl Entry {
             Self::ContentFolder { .. } => Trailing::Chevron,
             Self::TorrentContentFile { .. } => Trailing::None,
             Self::TorrentContent { .. } => Trailing::None,
+            Self::ContentFile { .. } => Trailing::None,
         }
     }
 
@@ -135,6 +155,7 @@ impl Entry {
             Self::ContentFolder { href, .. } => Some(href.to_string()),
             Self::TorrentContentFile { .. } => None,
             Self::TorrentContent { .. } => None,
+            Self::ContentFile { .. } => None,
         }
     }
 }

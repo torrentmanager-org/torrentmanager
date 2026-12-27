@@ -136,7 +136,10 @@ impl FolderView {
         id: u64,
         moving_id: Option<u64>,
     ) -> Result<Self, FolderViewError> {
-        let list = operator.list().await.context(ContentFolderListSnafu)?;
+        let list = operator
+            .list_with_relations()
+            .await
+            .context(ContentFolderListSnafu)?;
 
         let folder = list
             .iter()
@@ -179,6 +182,14 @@ impl FolderView {
             .cloned()
             .map(|child| Entry::folder(child, &query))
             .collect();
+
+        entries.extend(
+            folder
+                .content_files
+                .get()
+                .iter()
+                .map(|file| Entry::content_file(file.clone())),
+        );
 
         for torrent in &torrents {
             // Add TorrentContentFile (From DB) to Row as TorrentFile

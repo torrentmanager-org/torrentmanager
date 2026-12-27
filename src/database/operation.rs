@@ -2,6 +2,7 @@ use chrono::{DateTime, Utc};
 use derive_more::Display;
 use serde::{Deserialize, Serialize};
 
+use crate::database::content_file;
 use crate::database::content_folder;
 use crate::database::torrent;
 use crate::database::torrent_content_file;
@@ -20,6 +21,7 @@ pub enum Table {
     ContentFolder,
     Torrent,
     TorrentContentFile,
+    ContentFile,
 }
 
 /// Operation applied to the database.
@@ -31,6 +33,7 @@ pub enum Operation {
     ContentFolder(content_folder::ContentFolderOperation),
     Torrent(torrent::TorrentOperation),
     TorrentContentFile(torrent_content_file::TorrentContentFileOperation),
+    ContentFile(content_file::ContentFileOperation),
 }
 
 impl std::fmt::Display for Operation {

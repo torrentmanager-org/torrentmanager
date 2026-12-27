@@ -30,10 +30,15 @@ pub fn router(state: state::AppState) -> Router {
         .route("/folders", get(routes::content_folder::index))
         .route("/folders", post(routes::content_folder::create_folder))
         .route("/torrents/list/{view_request}", get(routes::torrent::list))
+        .route("/torrents/{id}/files", get(routes::torrent::list_files))
         .route("/folders/{id}", get(routes::content_folder::show))
         .route(
             "/folders/{id}",
             post(routes::content_folder::create_subfolder),
+        )
+        .route(
+            "/folders/{id}/import-file",
+            post(routes::content_file::upload_file),
         )
         .route(
             "/folders/{id}/upload_torrent",

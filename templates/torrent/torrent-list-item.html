@@ -6,9 +6,9 @@
 
         <div class="d-flex flex-column">
           <strong>{{ name }}</strong>
-          {% if !files.is_empty() %}
+          {% if count_files > 0 %}
             <p class="mb-0">
-              {{ files.len() }} files
+              {{ count_files }} files
             </p>
           {% endif %}
         </div>
@@ -37,30 +37,31 @@
       </div>
     {% endif %}
 
-    {% if !files.is_empty() %}
+    {% if count_files > 0 %}
       <div>
-          <button class="btn btn-light" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{torrent_id }}" aria-expanded="false" aria-controls="collapse-{{ torrent_id }}">
-            Toggle files list ({{ files.len() }})
-          </button>
+        <button
+          class="btn btn-light"
+          type="button"
+          hx-get="/torrents/{{ id }}/files"
+          hx-target="#files-{{ id }}"
+          hx-swap="innerHTML"
+          hx-indicator="#spinner-{{ id }}"
+          hx-trigger="click once"
+          data-bs-toggle="collapse"
+          data-bs-target="#collapse-{{ id }}"
+          aria-expanded="false"
+          aria-controls="collapse-{{ id }}"
+        >
+          Show files list ({{ count_files }})
+        </button>
       </div>
 
-      <div class="mt-3 collapse" id="collapse-{{ torrent_id }}">
-        <table class="table">
-          <tbody>
-            {% for file in files %}
-              {% match file %}
-              {% when ContentFile::DB(file) %}
-                <tr>
-                  <td><i class="fa fa-file-o me-2"></i>{{ file.dest.as_ref().unwrap_or(&file.source).to_string() }}</td>
-                </tr>
-              {% when ContentFile::Backend(file) %}
-                <tr>
-                  <td><i class="fa fa-file-o me-2"></i>{{ file.path.display() }}</td>
-                </tr>
-              {% endmatch %}
-            {% endfor %}
-          </tbody>
-        </table>
+      <div id="collapse-{{ id }}" class="collapse">
+        <span id="spinner-{{ id }}" class="custom-htmx-indicator">
+          <i class="fa fa-spinner fa-spin fa-3x fa-fw"></i>
+        </span>
+
+        <div id="files-{{ id }}" class="mt-2"></div>
       </div>
     </div>
   {% endif %}

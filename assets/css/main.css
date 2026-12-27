@@ -12,24 +12,6 @@
   --terminal-dark-grey: #555;
 }
 
-.filters .filter-item {
-  padding: 15px 20px;
-  border-radius: 30px;
-  border: 1px solid var(--black);
-  transition: all 0.5s;
-}
-
-.filters .filter-item:hover {
-  background: var(--black);
-  color: var(--white);
-  transition: all 0.5s;
-}
-
-.filters .filter-item.filter-item--active {
-  background: var(--black);
-  color: var(--white);
-}
-
 a {
   text-decoration: none;
   color: var(--black);
@@ -101,3 +83,16 @@ a {
   background-color: var(--bs-success);
 }
 
+/* custom indicator for loading */
+
+.custom-htmx-indicator {
+    display: none;
+}
+
+.htmx-request .custom-htmx-indicator {
+    display: inline;
+}
+
+.htmx-request.custom-htmx-indicator {
+    display: inline;
+}
