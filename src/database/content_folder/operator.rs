@@ -29,6 +29,12 @@ impl TableOperator for ContentFolderOperator<'_> {
     }
 }
 
+#[derive(Default)]
+pub struct UpdatableContentFolderField {
+    pub name: Option<String>,
+    pub parent_id: Option<Option<u64>>,
+}
+
 impl ContentFolderOperator<'_> {
     fn db(&self) -> toasty::Db {
         self.state.database.clone()
@@ -58,6 +64,29 @@ impl ContentFolderOperator<'_> {
             .ok_or(ContentFolderError::NotFound { id })
     }
 
+    /// Update a content folder
+    pub async fn update(
+        &self,
+        mut folder: ContentFolder,
+        fields: UpdatableContentFolderField,
+    ) -> Result<u64, ContentFolderError> {
+        let UpdatableContentFolderField { name, parent_id } = fields;
+
+        let name = match name {
+            Some(name) => NormalizedPathComponent::from_str(&name).context(NameInvalidSnafu)?,
+            None => folder.name.clone().0,
+        };
+
+        let parent_id = parent_id.unwrap_or(folder.parent_id);
+
+        toasty::update!(folder { name, parent_id })
+            .exec(&mut self.db())
+            .await
+            .context(DBSnafu)?;
+
+        Ok(folder.id)
+    }
+
     /// Create a new content folder
     ///
     /// Fails if:
@@ -69,8 +98,7 @@ impl ContentFolderOperator<'_> {
         parent: Option<ContentFolder>,
         name: String,
     ) -> Result<ContentFolder, ContentFolderError> {
-        let name = NormalizedPathComponent::from_str(&name)
-            .map_err(|_e| ContentFolderError::NameInvalid)?;
+        let name = NormalizedPathComponent::from_str(&name).context(NameInvalidSnafu)?;
 
         let list = self.list().await?;
 

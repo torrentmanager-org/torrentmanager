@@ -1,0 +1,21 @@
+{% macro form_modal(id, title, form_action, button_label) %}
+<div class="modal fade" id="{{ id }}" tabindex="-1" aria-labelledby="{{ id }}" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">{{ title }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="form_{{ id }}" method="POST" accept-charset="utf-8" action="{{ form_action }}">
+          {{ caller() }}
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="submit" form="form_{{ id }}" class="btn btn-primary">{{ button_label }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endmacro %}

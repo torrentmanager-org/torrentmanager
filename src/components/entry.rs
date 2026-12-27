@@ -11,7 +11,13 @@ use crate::database::{
 #[template(path = "components/entry.html")]
 pub enum Entry {
     /// It's an folder who savec in the database
-    ContentFolder { id: u64, name: String, href: String },
+    ContentFolder {
+        id: u64,
+        name: String,
+        href: String,
+        /// ContentFolder haven't parent_id and it is at top level
+        is_top_level_folder: bool,
+    },
     /// a file of a torrent already saved in DB
     TorrentContentFile {
         id: u64,
@@ -53,6 +59,7 @@ impl Entry {
             id: folder.id,
             name: folder.name.to_string(),
             href: format!("/folders/{}{}", folder.id, query),
+            is_top_level_folder: folder.parent_id.is_none(),
         }
     }
 
@@ -97,8 +104,14 @@ impl Entry {
     pub fn icon(&self) -> &str {
         match self {
             Self::ContentFolder { .. } => "folder",
-            Self::TorrentContentFile { .. } => "file-o",
-            Self::TorrentContent { .. } => "file-o",
+            _other => "file-o",
+        }
+    }
+
+    pub fn update_href(&self) -> String {
+        match self {
+            Self::ContentFolder { id, .. } => format!("/folders/{}/update", id),
+            _other => "".to_string(),
         }
     }
 
@@ -108,8 +121,7 @@ impl Entry {
                 selected: false, ..
             } => "list-group-item-secondary",
             Self::TorrentContentFile { status, .. } => status.list_group_item_class(),
-            Self::ContentFolder { .. } => "",
-            Self::TorrentContent { .. } => "",
+            _other => "",
         }
     }
 
@@ -123,8 +135,7 @@ impl Entry {
                 sse_key: sse_key.to_string(),
             },
             Self::ContentFolder { .. } => Trailing::Chevron,
-            Self::TorrentContentFile { .. } => Trailing::None,
-            Self::TorrentContent { .. } => Trailing::None,
+            _other => Trailing::None,
         }
     }
 
@@ -133,8 +144,7 @@ impl Entry {
         match self {
             // todo ajouter la query_moving_torrent ici
             Self::ContentFolder { href, .. } => Some(href.to_string()),
-            Self::TorrentContentFile { .. } => None,
-            Self::TorrentContent { .. } => None,
+            _other => None,
         }
     }
 }
@@ -148,6 +158,7 @@ mod tests {
             id: 3,
             name: "Books".into(),
             href: "/folders/3?moving_id=1".into(),
+            is_top_level_folder: false,
         }
     }
 

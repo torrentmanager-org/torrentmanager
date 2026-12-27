@@ -1,37 +1,71 @@
-<li class="list-group-item {{ self.selected() }} py-3">
-  {% if let Some(href) = self.href() %}
-  <a class="d-block text-decoration-none" href="{{ href }}">
-  {% endif %}
-  <div class="d-flex justify-content-between gap-4 align-items-center">
-    <div class="d-flex gap-3 align-items-center">
-      <i class="fa fa-{{ self.icon() }} text-info"></i>
-      <h5 class="mb-0">
-        {% match self %}
-        {% when Self::TorrentContent { form_id, status, id, internal_id, .. } %}
-          {% if status == &TorrentStatus::PendingValidation %}
-            <input type="hidden" form="{{ form_id }}" name="file-{{ internal_id }}-source" value="{{ self.name() }}">
-            <input type="checkbox" form="{{ form_id }}" name="file-{{ internal_id }}-selected" value="true" checked>
-          {% endif %}
-        {% when Self::ContentFolder { .. } | Self::TorrentContentFile { .. } %}
-        {% endmatch %}
+{% import "shared/form-modal.html" as ui %}
 
-        {{ self.name() }}
-      </h5>
-    </div>
+<li class="list-group-item {{ self.selected() }} list-group-item-action py-0">
+  <div class="d-flex align-items-center gap-4 justify-content-between">
+    {% if let Some(href) = self.href() %}
+    <a class="d-block text-decoration-none py-3 w-100" href="{{ href }}">
+    {% else %}
+    <div class="py-3 w-100">
+    {% endif %}
+    <div class="d-flex justify-content-between gap-4 align-items-center">
+      <div class="d-flex gap-3 align-items-center">
+        <i class="fa fa-{{ self.icon() }} text-info"></i>
+        <h5 class="mb-0">
+          {% match self %}
+          {% when Self::TorrentContent { form_id, status, id, internal_id, .. } %}
+            {% if status == &TorrentStatus::PendingValidation %}
+              <input type="hidden" form="{{ form_id }}" name="file-{{ internal_id }}-source" value="{{ self.name() }}">
+              <input type="checkbox" form="{{ form_id }}" name="file-{{ internal_id }}-selected" value="true" checked>
+            {% endif %}
+          {% when Self::ContentFolder { .. } | Self::TorrentContentFile { .. } %}
+          {% endmatch %}
 
-    <div>
-      <p class="mb-0 fst-italic">
-        {% match self.trailing() %}
-        {% when Trailing::Progress { sse_key } %}
-          <span sse-swap="{{ sse_key }}"></span>%
-        {% when Trailing::Chevron %}
-            <i class="fa fa-chevron-right"></i>
-        {% when Trailing::None %}
-        {% endmatch %}
-      </p>
+          {{ self.name() }}
+        </h5>
+      </div>
+
+      <div>
+        <p class="mb-0 fst-italic">
+          {% match self.trailing() %}
+          {% when Trailing::Progress { sse_key } %}
+            <span sse-swap="{{ sse_key }}"></span>%
+          {% when Trailing::Chevron %}
+              <i class="fa fa-chevron-right"></i>
+          {% when Trailing::None %}
+          {% endmatch %}
+        </p>
+      </div>
     </div>
+    {% if let Some(_href) = self.href() %}
+    </a>
+    {% else %}
+    </div>
+    {% endif %}
+
+    {% match self %}
+    {% when Self::ContentFolder { is_top_level_folder, .. } %}
+      {% if !is_top_level_folder %}
+        <div class="dropdown" style="width: 20px">
+          <a class="text-center d-block w-100 h-100" href="#" role="button" id="dropdownMenuLink" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fa fa-ellipsis-v"></i>
+          </a>
+
+          <ul class="dropdown-menu" aria-labelledby="dropdownMenuLink">
+            <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#renameFolderModal">Rename</a></li>
+          </ul>
+        </div>
+      {% endif %}
+    {% when other %}
+    {% endmatch %}
   </div>
-  {% if let Some(_href) = self.href() %}
-  </a>
-  {% endif %}
 </li>
+
+{% match self %}
+{% when Self::ContentFolder { is_top_level_folder, .. } %}
+  {% if !is_top_level_folder %}
+    {% call ui::form_modal("renameFolderModal", "Rename Folder", self.update_href(), "Rename") %}
+      <input type="text" name="name" class="form-control" placeholder="title" id="name" value="{{ self.name() }}">
+    {% endcall %}
+  {% endif %}
+{% when other %}
+{% endmatch %}

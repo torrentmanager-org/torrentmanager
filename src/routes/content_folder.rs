@@ -13,6 +13,7 @@ use crate::components::alert::Alert;
 use crate::components::entry::Entry;
 use crate::database::content_folder;
 use crate::database::content_folder::ContentFolder;
+use crate::database::content_folder::UpdatableContentFolderField;
 use crate::database::torrent::Torrent;
 use crate::state::AppStateContext;
 use crate::state::error::*;
@@ -177,6 +178,52 @@ pub async fn create_folder(
         }
         Err(error) => {
             let status = OperationStatus::error(error);
+            Ok(Err(status.with_template(ContentFolderShowTemplate::new(
+                context, view,
+            ))))
+        }
+    }
+}
+
+pub async fn update(
+    context: AppStateContext,
+    jar: CookieJar,
+    Path(id): Path<u64>,
+    Form(form): Form<ContentFolderForm>,
+) -> Result<Result<FlashRedirect, ContentFolderShowTemplate>, AppStateError> {
+    let view = content_folder::FolderView::from_id(&context.db.content_folder(), id, None)
+        .await
+        .context(ContentFolderViewSnafu)?;
+
+    let fields = UpdatableContentFolderField {
+        name: Some(form.name),
+        ..Default::default()
+    };
+
+    let Some(folder) = &view.folder else {
+        let status = OperationStatus::error_message("Folder does not exist".to_string());
+        return Ok(Err(
+            status.with_template(ContentFolderShowTemplate::new(context, view))
+        ));
+    };
+
+    match context
+        .db
+        .content_folder()
+        .update(folder.clone(), fields)
+        .await
+    {
+        Ok(result) => {
+            let status = StatusCookie::success(
+                jar,
+                format!("The folder has been successfully updated (ID: {})", result),
+            );
+
+            let uri = format!("/folders/{}", folder.parent_id.unwrap_or(folder.id));
+            Ok(Ok(status.redirect(&uri)))
+        }
+        Err(e) => {
+            let status = OperationStatus::error(e);
             Ok(Err(status.with_template(ContentFolderShowTemplate::new(
                 context, view,
             ))))

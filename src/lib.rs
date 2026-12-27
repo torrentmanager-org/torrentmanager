@@ -29,6 +29,7 @@ pub fn router(state: state::AppState) -> Router {
         )
         .route("/folders", get(routes::content_folder::index))
         .route("/folders", post(routes::content_folder::create_folder))
+        .route("/folders/{id}/update", post(routes::content_folder::update))
         .route("/torrents/list/{view_request}", get(routes::torrent::list))
         .route("/folders/{id}", get(routes::content_folder::show))
         .route(
