@@ -15,6 +15,8 @@ pub struct TorrentListItem {
     pub torrent_id: String,
     // ID of content folder where we can find torrent
     pub content_folder_id: u64,
+    // true when torrent is missing in backend (Qittorrent, etc)
+    pub missing_in_backend: bool,
     // All Files inside Torrent from DB or Hightorrent according to TorrentStatus
     // TODO: optimization don't compute and send entire file list to the client for all torrents in DB
     pub files: Vec<ContentFile>,
@@ -29,6 +31,7 @@ impl From<Torrent> for TorrentListItem {
             status: torrent.status,
             torrent_id: torrent.torrent_id,
             content_folder_id: torrent.content_folder_id,
+            missing_in_backend: torrent.missing_in_backend,
         }
     }
 }

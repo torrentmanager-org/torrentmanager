@@ -25,6 +25,8 @@ pub struct Torrent {
     #[belongs_to]
     pub content_folder: ContentFolder,
     pub status: TorrentStatus,
+    #[default(false)]
+    pub missing_in_backend: bool,
     #[has_many]
     pub torrent_content_files: toasty::Deferred<Vec<TorrentContentFile>>,
 }
